@@ -172,6 +172,9 @@ class ReservaSubmissionTests(SimpleTestCase):
         page = response.content.decode()
         self.assertIn('Agotado. No se pueden hacer reservas de este cómic.', page)
         self.assertNotIn('name="correo_cliente"', page)
+        self.assertIn('Bienvenido a la tienda de cómics', page)
+        self.assertIn('Tienda de Cómics. Todos los derechos reservados.', page)
+        self.assertNotIn('VER DETALLE', page)
 
 
 class ReservaReceiptTests(SimpleTestCase):
@@ -198,6 +201,9 @@ class ReservaReceiptTests(SimpleTestCase):
             )
 
         page = response.content.decode()
+        self.assertIn('Bienvenido a la tienda de cómics', page)
+        self.assertIn('Tienda de Cómics. Todos los derechos reservados.', page)
+        self.assertNotIn('VER DETALLE', page)
         self.assertIn(str(codigo), page)
         self.assertIn('Batman', page)
         self.assertIn('Ana Pérez', page)

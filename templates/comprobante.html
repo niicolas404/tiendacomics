@@ -1,77 +1,39 @@
-<!doctype html>
-<html lang="es" data-bs-theme="light">
-    <head>
-        <title>DJANGO TIENDA</title>
-        <!-- Required meta tags -->
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+{% extends "base.html" %}
 
-        <!-- Bootstrap CSS v5.3.8 -->
-        <link
-            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-            rel="stylesheet"
-            integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-            crossorigin="anonymous"
-        />
-    </head>
-
-    <body class="container mt-3">
-        <header>
-            <div class="alert alert-info text-center display-3" role="alert">
-                Bienvenido a la tienda de cómics
-            </div>
-        </header>
-        <main>
-            <div class="alert alert-success" role="alert">
-                Reserva realizada correctamente.
-            </div>
-            <div class="border border-dark border-4 p-3">
-                <div class="row justify-content-center align-items-center g-2">
-                    <div class="col-12 display-5 bg-dark text-white text-center">Comprobante de reserva</div>
-                    <div class="col p-5">
-                        <div class="row">
-                            <div class="col-6 col-md-5">
-                                <p><strong>Código:</strong> {{ reserva.codigo }}</p>
-                                <p><strong>Nombre:</strong> {{ reserva.nombre_cliente }}</p>
-                                <p><strong>RUT:</strong> {{ reserva.rut_cliente }}</p>
-                                <p><strong>Email:</strong> {{ reserva.correo_cliente }}</p>
-                            </div>
-                            <div class="col-6 col-md-5">
-                                <p><strong>Cómic reservado:</strong> {{ reserva.comic.titulo }}</p>
-                                <p><strong>Cantidad:</strong> {{ reserva.cantidad_ejemplares }}</p>
-                                <p><strong>Total:</strong> {{ reserva.total_chileno }}</p>
-                                <p><strong>Fecha y hora:</strong> {{ reserva.fecha_reserva|date:"d/m/Y H:i" }}</p>
-                            </div>
-                            <div class="col-12 col-md-2 text-end">
-                                <img src="/media/Codigo qr/qr.png" class="img-fluid" alt="Código QR">
-                            </div>
-                        </div>
-
+{% block content %}
+    <div class="alert alert-success" role="alert">
+        Reserva realizada correctamente.
+    </div>
+    <div class="border border-dark border-4 p-3">
+        <div class="row justify-content-center align-items-center g-2">
+            <div class="col-12 display-5 bg-dark text-white text-center">Comprobante de reserva</div>
+            <div class="col p-5">
+                <div class="row">
+                    <div class="col-6 col-md-5">
+                        <p><strong>Código:</strong> {{ reserva.codigo }}</p>
+                        <p><strong>Nombre:</strong> {{ reserva.nombre_cliente }}</p>
+                        <p><strong>RUT:</strong> {{ reserva.rut_cliente }}</p>
+                        <p><strong>Email:</strong> {{ reserva.correo_cliente }}</p>
                     </div>
-
+                    <div class="col-6 col-md-5">
+                        <p><strong>Cómic reservado:</strong> {{ reserva.comic.titulo }}</p>
+                        <p><strong>Cantidad:</strong> {{ reserva.cantidad_ejemplares }}</p>
+                        <p><strong>Total:</strong> {{ reserva.total_chileno }}</p>
+                        <p><strong>Fecha y hora:</strong> {{ reserva.fecha_reserva|date:"d/m/Y H:i" }}</p>
+                    </div>
+                    <div class="col-12 col-md-2 text-end">
+                        <img src="/media/Codigo qr/qr.png" class="img-fluid" alt="Código QR">
+                    </div>
                 </div>
             </div>
+        </div>
+    </div>
 
+    <div class="alert alert-info mt-3 text-center" role="alert">
+        Recuerda que debes presentar este comprobante al momento de retirar tus comics reservados.
+    </div>
 
-            <div class="alert alert-info mt-3 text-center" role="alert">
-                Recuerda que debes presentar este comprobante al momento de retirar tus comics reservados.
-            </div>
-
-          
-            <a class="btn btn-primary mt-4" href="{% url 'catalogo_inicio' %}" role="button">
-                Volver al catálogo
-            </a>
-        </main>
-        <footer>
-            <div class="alert alert-dark my-3 text-center" role="alert">
-                &copy; 2026 Tienda de Cómics. Todos los derechos reservados.
-            </div>
-        </footer>
-        <!-- Bootstrap JavaScript Bundle (includes Popper) -->
-        <script
-            src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-            integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-            crossorigin="anonymous"
-        ></script>
-    </body>
-</html>
+    <a class="btn btn-primary mt-4" href="{% url 'catalogo_inicio' %}" role="button">
+        Volver al catálogo
+    </a>
+{% endblock %}
