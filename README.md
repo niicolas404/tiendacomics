@@ -1,50 +1,54 @@
 # Tienda de cómics
 
-## Ejecutar el proyecto en otro computador
+## Requisitos
 
-El proyecto incluye `catalogo/fixtures/datos_iniciales.json` con los datos
-exportados de editoriales, cómics y reservas. Las imágenes referenciadas por los
-cómics están en la carpeta `media/`.
+- Git
+- Python compatible con la versión de Django indicada en `requeriments.txt`
 
-En esta instalación, el entorno virtual está en `D:\TIENDA-DJANGO\.venv`,
-fuera de la carpeta del repositorio. Desde `D:\TIENDA-DJANGO`, créalo solo si
-aún no existe, actívalo y luego entra al repositorio:
+## Instalación en Windows (PowerShell)
+
+Clona el repositorio y entra a la carpeta que contiene `manage.py`:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-cd .\tiendacomics
-python -m pip install -r requeriments.txt
+git clone https://github.com/TU_USUARIO/TU_REPOSITORIO.git
+cd TU_REPOSITORIO
 ```
 
-Si ya estás en la carpeta del repositorio, omite `cd .\tiendacomics`. Si el
-entorno virtual ya existe, omite `python -m venv .venv` y actívalo desde su
-carpeta contenedora. En otros computadores, ajusta las rutas según dónde clones
-el proyecto y dónde crees el entorno.
+Reemplaza la URL y el nombre de carpeta de ejemplo por los del repositorio.
+Desde esa carpeta, crea y activa un entorno virtual:
 
-Inicia MySQL y crea una base de datos vacía llamada `tiendacomics`, como indica
-la configuración de `tiendacomics/settings.py`. No es necesario iniciar Apache:
-Django sirve el sitio durante el desarrollo.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-Luego, todavía desde la carpeta raíz del repositorio, restaura el esquema y los
-datos iniciales:
+Instala las dependencias del proyecto:
+
+```powershell
+python -m pip install -r .\requeriments.txt
+```
+
+Si PowerShell no permite activar el entorno, usa directamente su intérprete:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r .\requeriments.txt
+```
+
+En ese caso, usa también `.\.venv\Scripts\python.exe` en lugar de `python`
+para los comandos `manage.py` de las secciones siguientes.
+
+## Preparar y ejecutar
+
+Aplica las migraciones para crear la base de datos SQLite:
 
 ```powershell
 python manage.py migrate
-python manage.py loaddata datos_iniciales
+```
+
+Inicia el servidor de desarrollo:
+
+```powershell
 python manage.py runserver
 ```
 
-Carga el fixture una vez en una base de datos vacía para restaurar el conjunto
-inicial. Si MySQL usa otro usuario, contraseña, host o puerto, actualiza primero
-la configuración en `tiendacomics/settings.py`.
-
-## Actualizar el fixture
-
-Si agregas, modificas o eliminas datos desde el sitio o el panel de
-administración y quieres distribuir esos cambios, vuelve a exportar el fixture
-y guarda el archivo actualizado en Git:
-
-```text
-python manage.py dumpdata catalogo --indent 2 --output catalogo/fixtures/datos_iniciales.json
-```
+Abre <http://127.0.0.1:8000/> en el navegador. 

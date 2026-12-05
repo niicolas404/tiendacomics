@@ -23,3 +23,4 @@ class FormReserva(forms.Form):
     correo_cliente.widget.attrs['class'] = 'form-control'
     rut_cliente.widget.attrs['class'] = 'form-control'
     cantidad_ejemplares.widget.attrs['class'] = 'form-control'
+    
