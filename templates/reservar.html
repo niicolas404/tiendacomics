@@ -21,17 +21,29 @@
         </div>
         <div class="col">
             <h1 class="display-4">{{ comic.titulo }}</h1>
-            {% if comic.stock > 0 or form.errors %}
-                <form method="POST" novalidate>
-                    {% csrf_token %}
-                    {{ form.as_p }}
-                    <a class="btn btn-danger" href="/" role="button">Cancelar</a>
-                    {% if comic.stock > 0 %}
-                        <button type="submit" class="btn btn-primary float-end">Reservar</button>
-                    {% else %}
-                        <button type="button" class="btn btn-danger float-end" disabled>Agotado</button>
-                    {% endif %}
-                </form>
+            {% if authenticated %}
+                {% if comic.stock > 0 or form.errors %}
+                    <form method="POST" novalidate>
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <a class="btn btn-danger" href="{% url 'catalogo_inicio' %}" role="button">Cancelar</a>
+                        {% if comic.stock > 0 %}
+                            <button type="submit" class="btn btn-primary float-end">Reservar</button>
+                        {% else %}
+                            <button type="button" class="btn btn-danger float-end" disabled>Agotado</button>
+                        {% endif %}
+                    </form>
+                {% endif %}
+            {% elif comic.stock > 0 %}
+                <div class="alert alert-info" role="alert">
+                    Para reservar este cómic, primero debes registrarte o iniciar sesión.
+                </div>
+                <div class="d-flex align-items-center gap-3 mt-4">
+                    <a class="btn btn-primary" href="{% url 'registrar' %}">Registrar</a>
+                    <a class="btn btn-outline-secondary ms-auto" href="{% url 'catalogo_inicio' %}">
+                        Volver al catálogo
+                    </a>
+                </div>
             {% endif %}
         </div>
     </div>

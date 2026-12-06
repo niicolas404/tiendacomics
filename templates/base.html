@@ -17,6 +17,24 @@
             <div class="alert alert-info text-center display-3" role="alert">
                 Bienvenido a la tienda de cómics
             </div>
+            <nav class="navbar navbar-expand bg-body-tertiary rounded mb-3" aria-label="Cuenta">
+                <div class="container-fluid justify-content-end">
+                    {% block account_action %}
+                        {% if user.is_authenticated %}
+                            <div class="d-flex align-items-center gap-2">
+                                <span>Sesión iniciada como {{ user.get_username }}</span>
+                                <form method="post" action="{% url 'cerrar_sesion' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-secondary">Cerrar sesión</button>
+                                </form>
+                            </div>
+                        {% else %}
+                            <a class="btn btn-outline-primary" href="{% url 'registrar' %}">Registrarse</a>
+                            <a class="btn btn-outline-primary ms-2" href="{% url 'sesion' %}">Iniciar sesión</a>
+                        {% endif %}
+                    {% endblock %}
+                </div>
+            </nav>
         </header>
         <main>
             {% block content %}

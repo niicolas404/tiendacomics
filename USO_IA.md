@@ -11,3 +11,8 @@ Se usa IA para crear la validación de datos (Email, Rut y control de stock ) Lo
 
 
 Se usa IA para guardar los datos del proyecto en json y hacer un readme con instrucciones de ejecución.
+
+--------------------------------------------------------------------------------------------------------------------------
+
+
+Se usa Ia para agregar un html que permita regitrar usuarios y al mismo tiempo le deniega la reserva de comics a un usuario sin autenticación. 

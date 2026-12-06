@@ -1,8 +1,9 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from catalogo.models import Comic, Editorial, Reserva
 
-from catalogo.forms import FormReserva
+from catalogo.forms import FormReserva, RegistroUsuarioForm
 
 def base(request):
     comics = Comic.objects.filter(disponible=True)
@@ -24,6 +25,10 @@ def base(request):
 
 def reservar(request, comic_id):
     comic = get_object_or_404(Comic, id=comic_id, disponible=True)
+    authenticated = request.user.is_authenticated
+
+    if request.method == 'POST' and not authenticated:
+        return redirect('registrar')
 
     if request.method == 'POST':
         form = FormReserva(request.POST)
@@ -52,12 +57,35 @@ def reservar(request, comic_id):
                     comic.save(update_fields=['stock'])
                     return redirect('comprobante', codigo=reserva.codigo)
     else:
-        form = FormReserva()
+        form = FormReserva() if authenticated else None
 
-    data = {'comic': comic, 'form': form}
+    data = {
+        'comic': comic,
+        'form': form,
+        'authenticated': authenticated,
+    }
     return render(request, 'reservar.html', data)
 
 
 def comprobante(request, codigo):
     reserva = get_object_or_404(Reserva, codigo=codigo)
     return render(request, 'comprobante.html', {'reserva': reserva})
+
+
+def registrar(request):
+    if request.method == 'POST':
+        form = RegistroUsuarioForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return render(request, 'registrar.html', {
+                'registro_exitoso': True,
+                'sesion_url': reverse('sesion'),
+            })
+    else:
+        form = RegistroUsuarioForm()
+
+    return render(request, 'registrar.html', {'form': form})
+
+
+def sesion(request):
+    return render(request, 'sesion.html')

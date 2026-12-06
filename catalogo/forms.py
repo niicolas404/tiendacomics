@@ -1,6 +1,30 @@
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 
 from .validators import validar_rut
+
+
+class RegistroUsuarioForm(UserCreationForm):
+    username = forms.CharField(max_length=150, label="Nombre de usuario")
+    first_name = forms.CharField(max_length=150, label="Nombre")
+    email = forms.EmailField(required=True, label="Correo")
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username", "first_name", "email")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+
+    def clean_email(self):
+        email = self.cleaned_data["email"]
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Ya existe una cuenta con ese correo.")
+        return email
 
 
 class FormReserva(forms.Form):

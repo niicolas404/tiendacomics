@@ -3,13 +3,14 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.http import Http404
-from django.test import RequestFactory, SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import FormReserva
+from .forms import FormReserva, RegistroUsuarioForm
 from .models import Comic, Reserva
 from .validators import validar_rut
 from .views import base, comprobante, reservar
@@ -44,6 +45,27 @@ class ComicDetailAvailabilityTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 404)
         comic_lookup.assert_called_once_with(Comic, id=999, disponible=True)
+
+    @patch('catalogo.views.get_object_or_404')
+    def test_anonymous_customer_is_prompted_to_register(self, comic_lookup):
+        comic_lookup.return_value = SimpleNamespace(
+            stock=2,
+            titulo='Batman',
+            editorial='DC',
+            autor='Autor',
+            precio_chileno='$1.000',
+            tomo=1,
+            portada=SimpleNamespace(url='/media/batman.jpg'),
+        )
+
+        response = self.client.get('/reservar/1')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Registrar')
+        self.assertContains(response, 'href="/registrar/"')
+        self.assertContains(response, 'Volver al catálogo')
+        self.assertContains(response, 'href="/"')
+        self.assertNotContains(response, 'name="correo_cliente"')
 
 
 class ReservaFormTests(SimpleTestCase):
@@ -91,6 +113,87 @@ class ReservaFormTests(SimpleTestCase):
                 )
 
 
+class RegistrationTests(TestCase):
+    @staticmethod
+    def valid_data(**overrides):
+        data = {
+            'username': 'cliente_prueba_731',
+            'first_name': 'Ana Pérez',
+            'email': 'ana@example.com',
+            'password1': 'Fuerte-2026-Camino!',
+            'password2': 'Fuerte-2026-Camino!',
+        }
+        data.update(overrides)
+        return data
+
+    def test_registration_creates_user_and_shows_success_message(self):
+        response = self.client.post(
+            reverse('registrar'),
+            self.valid_data(),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '¡Usuario creado con éxito!')
+        self.assertContains(response, reverse('sesion'))
+        user = User.objects.get(username='cliente_prueba_731')
+        self.assertEqual(user.first_name, 'Ana Pérez')
+        self.assertEqual(user.email, 'ana@example.com')
+        self.assertTrue(user.check_password('Fuerte-2026-Camino!'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_registration_page_has_session_navbar_action_and_catalog_link(self):
+        response = self.client.get(reverse('registrar'))
+        page = response.content.decode()
+
+        self.assertContains(response, 'Iniciar sesión')
+        self.assertContains(response, reverse('sesion'))
+        self.assertContains(response, reverse('catalogo_inicio'))
+        self.assertIn('class="navbar', page)
+        self.assertNotIn('>Registrarse</a>', page)
+
+    def test_authenticated_session_is_visible_and_can_be_closed(self):
+        user = User.objects.create_user(
+            username='cliente_autenticado',
+            password='Fuerte-2026-Camino!',
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('catalogo_inicio'))
+
+        self.assertContains(response, 'Sesión iniciada como cliente_autenticado')
+        self.assertContains(response, 'Cerrar sesión')
+
+        response = self.client.post(reverse('cerrar_sesion'))
+
+        self.assertRedirects(response, reverse('catalogo_inicio'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertContains(self.client.get(reverse('catalogo_inicio')), 'Registrarse')
+
+    def test_email_is_required_and_cannot_be_reused_case_insensitively(self):
+        User.objects.create_user(
+            username='cliente_existente',
+            email='ana@example.com',
+            password='Fuerte-2026-Camino!',
+        )
+
+        duplicate_email_form = RegistroUsuarioForm(data=self.valid_data(
+            username='otro_cliente',
+            email='ANA@example.com',
+        ))
+        missing_email_form = RegistroUsuarioForm(data=self.valid_data(email=''))
+
+        self.assertFalse(duplicate_email_form.is_valid())
+        self.assertIn('email', duplicate_email_form.errors)
+        self.assertFalse(missing_email_form.is_valid())
+        self.assertIn('email', missing_email_form.errors)
+
+    def test_session_template_remains_empty(self):
+        response = self.client.get(reverse('sesion'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b'')
+
+
 class ReservaSubmissionTests(SimpleTestCase):
     @staticmethod
     def valid_data(cantidad='1'):
@@ -114,8 +217,16 @@ class ReservaSubmissionTests(SimpleTestCase):
             save=MagicMock(),
         )
 
+    @staticmethod
+    def request_with_authentication(request, is_authenticated=True):
+        request.user = SimpleNamespace(is_authenticated=is_authenticated)
+        return request
+
     def test_rejects_reservation_above_available_stock(self):
         comic = self.comic_with_stock(stock=2)
+        request = self.request_with_authentication(
+            RequestFactory().post('/reservar/1', self.valid_data(cantidad='3'))
+        )
         with (
             patch('catalogo.views.get_object_or_404', side_effect=[comic, comic]),
             patch('catalogo.views.Comic.objects.select_for_update'),
@@ -123,7 +234,7 @@ class ReservaSubmissionTests(SimpleTestCase):
             patch('catalogo.views.Reserva.objects.create') as create_reservation,
         ):
             response = reservar(
-                RequestFactory().post('/reservar/1', self.valid_data(cantidad='3')),
+                request,
                 comic_id=1,
             )
 
@@ -135,6 +246,9 @@ class ReservaSubmissionTests(SimpleTestCase):
     def test_saves_reservation_decreases_stock_and_redirects_to_receipt(self):
         comic = self.comic_with_stock(stock=5)
         reservation_code = uuid.uuid4()
+        request = self.request_with_authentication(
+            RequestFactory().post('/reservar/1', self.valid_data(cantidad='3'))
+        )
         with (
             patch('catalogo.views.get_object_or_404', side_effect=[comic, comic]),
             patch('catalogo.views.Comic.objects.select_for_update'),
@@ -145,7 +259,7 @@ class ReservaSubmissionTests(SimpleTestCase):
             ) as create_reservation,
         ):
             response = reservar(
-                RequestFactory().post('/reservar/1', self.valid_data(cantidad='3')),
+                request,
                 comic_id=1,
             )
 
@@ -166,8 +280,12 @@ class ReservaSubmissionTests(SimpleTestCase):
 
     def test_displays_exhausted_message_without_reservation_form(self):
         comic = self.comic_with_stock(stock=0)
+        request = self.request_with_authentication(
+            RequestFactory().get('/reservar/1'),
+            is_authenticated=False,
+        )
         with patch('catalogo.views.get_object_or_404', return_value=comic):
-            response = reservar(RequestFactory().get('/reservar/1'), comic_id=1)
+            response = reservar(request, comic_id=1)
 
         page = response.content.decode()
         self.assertIn('Agotado. No se pueden hacer reservas de este cómic.', page)
@@ -175,6 +293,18 @@ class ReservaSubmissionTests(SimpleTestCase):
         self.assertIn('Bienvenido a la tienda de cómics', page)
         self.assertIn('Tienda de Cómics. Todos los derechos reservados.', page)
         self.assertNotIn('VER DETALLE', page)
+
+    def test_anonymous_post_cannot_create_a_reservation(self):
+        comic = self.comic_with_stock(stock=5)
+        with (
+            patch('catalogo.views.get_object_or_404', return_value=comic),
+            patch('catalogo.views.Reserva.objects.create') as create_reservation,
+        ):
+            response = self.client.post('/reservar/1', self.valid_data())
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('registrar'))
+        create_reservation.assert_not_called()
 
 
 class ReservaReceiptTests(SimpleTestCase):

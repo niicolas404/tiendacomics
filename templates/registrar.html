@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block account_action %}
+    <a class="btn btn-outline-primary" href="{% url 'sesion' %}">Iniciar sesión</a>
+{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            {% if registro_exitoso %}
+                <div class="alert alert-success" role="alert">
+                    ¡Usuario creado con éxito!
+                </div>
+                <p>En unos segundos irás a la plantilla de sesión. El inicio de sesión todavía no está habilitado.</p>
+                <script>
+                    window.setTimeout(function () {
+                        window.location.href = "{{ sesion_url|escapejs }}";
+                    }, 3000);
+                </script>
+            {% else %}
+                <h1 class="mb-4">Crear cuenta</h1>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </form>
+            {% endif %}
+            <a class="btn btn-outline-secondary mt-3" href="{% url 'catalogo_inicio' %}">
+                Volver al catálogo
+            </a>
+        </div>
+    </div>
+{% endblock %}
