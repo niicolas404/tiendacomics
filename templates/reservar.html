@@ -25,6 +25,26 @@
                 {% if comic.stock > 0 or form.errors %}
                     <form method="POST" novalidate>
                         {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="cliente_nombre" class="form-label">Nombre:</label>
+                            <input
+                                id="cliente_nombre"
+                                type="text"
+                                class="form-control bg-secondary-subtle"
+                                value="{{ cliente_nombre }}"
+                                readonly
+                            >
+                        </div>
+                        <div class="mb-3">
+                            <label for="cliente_correo" class="form-label">Correo:</label>
+                            <input
+                                id="cliente_correo"
+                                type="email"
+                                class="form-control bg-secondary-subtle"
+                                value="{{ cliente_correo }}"
+                                readonly
+                            >
+                        </div>
                         {{ form.as_p }}
                         <a class="btn btn-danger" href="{% url 'catalogo_inicio' %}" role="button">Cancelar</a>
                         {% if comic.stock > 0 %}

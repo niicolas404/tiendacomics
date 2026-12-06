@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from .validators import validar_rut
@@ -32,8 +33,15 @@ class Comic(models.Model):
 
 class Reserva(models.Model):
     comic = models.ForeignKey(Comic, on_delete=models.CASCADE)
-    nombre_cliente = models.CharField(max_length=50)
-    correo_cliente = models.EmailField(max_length=50)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='reservas',
+        null=True,
+        blank=True,
+    )
+    nombre_cliente = models.CharField(max_length=150)
+    correo_cliente = models.EmailField(max_length=254)
     rut_cliente = models.CharField(max_length=12, validators=[validar_rut])
     cantidad_ejemplares = models.PositiveIntegerField(
         validators=[MinValueValidator(1)]

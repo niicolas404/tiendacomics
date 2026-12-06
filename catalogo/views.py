@@ -48,8 +48,11 @@ def reservar(request, comic_id):
                 else:
                     reserva = Reserva.objects.create(
                         comic=comic,
-                        nombre_cliente=form.cleaned_data['nombre_cliente'],
-                        correo_cliente=form.cleaned_data['correo_cliente'],
+                        usuario=request.user,
+                        nombre_cliente=(
+                            request.user.first_name or request.user.get_username()
+                        ),
+                        correo_cliente=request.user.email,
                         rut_cliente=form.cleaned_data['rut_cliente'],
                         cantidad_ejemplares=cantidad,
                     )
@@ -63,6 +66,11 @@ def reservar(request, comic_id):
         'comic': comic,
         'form': form,
         'authenticated': authenticated,
+        'cliente_nombre': (
+            request.user.first_name or request.user.get_username()
+            if authenticated else ''
+        ),
+        'cliente_correo': request.user.email if authenticated else '',
     }
     return render(request, 'reservar.html', data)
 

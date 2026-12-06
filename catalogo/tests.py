@@ -1,4 +1,4 @@
-from datetime import datetime, timezone as datetime_timezone
+from datetime import date, datetime, timezone as datetime_timezone
 import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import FormReserva, RegistroUsuarioForm
-from .models import Comic, Reserva
+from .models import Comic, Editorial, Reserva
 from .validators import validar_rut
 from .views import base, comprobante, reservar
 
@@ -65,24 +65,25 @@ class ComicDetailAvailabilityTests(SimpleTestCase):
         self.assertContains(response, 'href="/registrar/"')
         self.assertContains(response, 'Volver al catálogo')
         self.assertContains(response, 'href="/"')
+        self.assertNotContains(response, 'name="nombre_cliente"')
         self.assertNotContains(response, 'name="correo_cliente"')
 
 
 class ReservaFormTests(SimpleTestCase):
-    def test_validates_email_rut_and_quantity(self):
+    def test_form_only_requests_rut_and_quantity(self):
         form = FormReserva(data={
-            'nombre_cliente': 'Ana Pérez',
-            'correo_cliente': 'ana@example.com',
             'rut_cliente': '12.345.678-5',
             'cantidad_ejemplares': '3',
         })
 
         self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(
+            list(form.fields),
+            ['rut_cliente', 'cantidad_ejemplares'],
+        )
 
-    def test_shows_errors_for_invalid_email_rut_and_quantity(self):
+    def test_shows_errors_for_invalid_rut_and_quantity(self):
         form = FormReserva(data={
-            'nombre_cliente': 'Ana Pérez',
-            'correo_cliente': 'correo-invalido',
             'rut_cliente': '12.345.678-4',
             'cantidad_ejemplares': '4',
         })
@@ -90,7 +91,7 @@ class ReservaFormTests(SimpleTestCase):
         self.assertFalse(form.is_valid())
         self.assertEqual(
             set(form.errors),
-            {'correo_cliente', 'rut_cliente', 'cantidad_ejemplares'},
+            {'rut_cliente', 'cantidad_ejemplares'},
         )
 
     def test_quantity_range_errors_are_in_spanish(self):
@@ -100,8 +101,6 @@ class ReservaFormTests(SimpleTestCase):
         ):
             with self.subTest(quantity=quantity):
                 form = FormReserva(data={
-                    'nombre_cliente': 'Ana Pérez',
-                    'correo_cliente': 'ana@example.com',
                     'rut_cliente': '12.345.678-5',
                     'cantidad_ejemplares': quantity,
                 })
@@ -222,8 +221,6 @@ class ReservaSubmissionTests(SimpleTestCase):
     @staticmethod
     def valid_data(cantidad='1'):
         return {
-            'nombre_cliente': 'Ana Pérez',
-            'correo_cliente': 'ana@example.com',
             'rut_cliente': '12.345.678-5',
             'cantidad_ejemplares': cantidad,
         }
@@ -246,7 +243,9 @@ class ReservaSubmissionTests(SimpleTestCase):
         request.user = SimpleNamespace(
             is_authenticated=is_authenticated,
             first_name='Ana Pérez',
+            email='ana@example.com',
             username='cliente_prueba',
+            get_username=lambda: 'cliente_prueba',
         )
         return request
 
@@ -300,6 +299,7 @@ class ReservaSubmissionTests(SimpleTestCase):
         comic.save.assert_called_once_with(update_fields=['stock'])
         create_reservation.assert_called_once_with(
             comic=comic,
+            usuario=request.user,
             nombre_cliente='Ana Pérez',
             correo_cliente='ana@example.com',
             rut_cliente='12.345.678-5',
@@ -333,6 +333,60 @@ class ReservaSubmissionTests(SimpleTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse('registrar'))
         create_reservation.assert_not_called()
+
+
+class ReservaAccountTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='cliente_reserva',
+            first_name='Ana Pérez',
+            email='ana@example.com',
+            password='Fuerte-2026-Camino!',
+        )
+        editorial = Editorial.objects.create(nombre='Editorial de prueba')
+        self.comic = Comic.objects.create(
+            editorial=editorial,
+            titulo='Batman',
+            autor='Autor',
+            fecha_publicacion=date(2026, 1, 1),
+            portada='portadas/batman.jpg',
+            precio=1000,
+            tomo=1,
+            stock=4,
+        )
+        self.client.force_login(self.user)
+
+    def test_reservation_uses_logged_in_account_details_and_links_the_user(self):
+        detail_url = f'/reservar/{self.comic.pk}'
+        response = self.client.get(detail_url)
+
+        self.assertContains(response, 'value="Ana Pérez"')
+        self.assertContains(response, 'value="ana@example.com"')
+        self.assertContains(response, 'bg-secondary-subtle')
+        self.assertContains(response, 'readonly')
+        self.assertContains(response, 'name="rut_cliente"')
+        self.assertContains(response, 'name="cantidad_ejemplares"')
+        self.assertNotContains(response, 'name="nombre_cliente"')
+        self.assertNotContains(response, 'name="correo_cliente"')
+
+        response = self.client.post(detail_url, {
+            'rut_cliente': '12.345.678-5',
+            'cantidad_ejemplares': '2',
+            'nombre_cliente': 'Nombre manipulado',
+            'correo_cliente': 'otro@example.com',
+        })
+
+        reserva = Reserva.objects.get()
+        self.assertRedirects(
+            response,
+            reverse('comprobante', kwargs={'codigo': reserva.codigo}),
+        )
+        self.assertEqual(reserva.usuario, self.user)
+        self.assertEqual(reserva.nombre_cliente, 'Ana Pérez')
+        self.assertEqual(reserva.correo_cliente, 'ana@example.com')
+        self.assertEqual(reserva.cantidad_ejemplares, 2)
+        self.comic.refresh_from_db()
+        self.assertEqual(self.comic.stock, 2)
 
 
 class ReservaReceiptTests(SimpleTestCase):
