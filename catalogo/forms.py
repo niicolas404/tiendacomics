@@ -1,9 +1,29 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 
 from .validators import validar_rut
+
+
+class InicioSesionForm(AuthenticationForm):
+    error_messages = {
+        "invalid_login": "Nombre de usuario o contraseña incorrectos.",
+        "inactive": "Esta cuenta está inactiva.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Nombre de usuario"
+        self.fields["username"].widget.attrs.update({
+            "class": "form-control",
+            "autocomplete": "username",
+        })
+        self.fields["password"].label = "Contraseña"
+        self.fields["password"].widget.attrs.update({
+            "class": "form-control",
+            "autocomplete": "current-password",
+        })
 
 
 class RegistroUsuarioForm(UserCreationForm):

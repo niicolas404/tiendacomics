@@ -141,6 +141,18 @@ class RegistrationTests(TestCase):
         self.assertTrue(user.check_password('Fuerte-2026-Camino!'))
         self.assertNotIn('_auth_user_id', self.client.session)
 
+        response = self.client.post(reverse('sesion'), {
+            'username': 'cliente_prueba_731',
+            'password': 'Fuerte-2026-Camino!',
+        })
+
+        self.assertRedirects(response, reverse('catalogo_inicio'))
+        self.assertIn('_auth_user_id', self.client.session)
+        self.assertContains(
+            self.client.get(reverse('catalogo_inicio')),
+            'Sesión iniciada como Ana Pérez',
+        )
+
     def test_registration_page_has_session_navbar_action_and_catalog_link(self):
         response = self.client.get(reverse('registrar'))
         page = response.content.decode()
@@ -149,7 +161,7 @@ class RegistrationTests(TestCase):
         self.assertContains(response, reverse('sesion'))
         self.assertContains(response, reverse('catalogo_inicio'))
         self.assertIn('class="navbar', page)
-        self.assertNotIn('>Registrarse</a>', page)
+        self.assertIn('>Registrarse</a>', page)
 
     def test_authenticated_session_is_visible_and_can_be_closed(self):
         user = User.objects.create_user(
@@ -187,11 +199,23 @@ class RegistrationTests(TestCase):
         self.assertFalse(missing_email_form.is_valid())
         self.assertIn('email', missing_email_form.errors)
 
-    def test_session_template_remains_empty(self):
-        response = self.client.get(reverse('sesion'))
+    def test_invalid_login_shows_error_without_authenticating(self):
+        User.objects.create_user(
+            username='cliente_ingreso',
+            password='Fuerte-2026-Camino!',
+        )
+
+        response = self.client.post(reverse('sesion'), {
+            'username': 'cliente_ingreso',
+            'password': 'incorrecta',
+        })
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.content, b'')
+        self.assertContains(
+            response,
+            'Nombre de usuario o contraseña incorrectos.',
+        )
+        self.assertNotIn('_auth_user_id', self.client.session)
 
 
 class ReservaSubmissionTests(SimpleTestCase):
@@ -219,7 +243,11 @@ class ReservaSubmissionTests(SimpleTestCase):
 
     @staticmethod
     def request_with_authentication(request, is_authenticated=True):
-        request.user = SimpleNamespace(is_authenticated=is_authenticated)
+        request.user = SimpleNamespace(
+            is_authenticated=is_authenticated,
+            first_name='Ana Pérez',
+            username='cliente_prueba',
+        )
         return request
 
     def test_rejects_reservation_above_available_stock(self):

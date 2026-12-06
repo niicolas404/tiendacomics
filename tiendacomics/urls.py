@@ -4,13 +4,23 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 from catalogo import views
+from catalogo.forms import InicioSesionForm
 from tiendacomics import settings
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.base, name='catalogo_inicio'),
     path('registrar/', views.registrar, name='registrar'),
-    path('sesion/', views.sesion, name='sesion'),
+    path(
+        'sesion/',
+        auth_views.LoginView.as_view(
+            authentication_form=InicioSesionForm,
+            template_name='sesion.html',
+            next_page='catalogo_inicio',
+            redirect_authenticated_user=True,
+        ),
+        name='sesion',
+    ),
     path(
         'cerrar-sesion/',
         auth_views.LogoutView.as_view(next_page='catalogo_inicio'),

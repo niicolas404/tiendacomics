@@ -85,7 +85,3 @@ def registrar(request):
         form = RegistroUsuarioForm()
 
     return render(request, 'registrar.html', {'form': form})
-
-
-def sesion(request):
-    return render(request, 'sesion.html')

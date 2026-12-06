@@ -22,7 +22,7 @@
                     {% block account_action %}
                         {% if user.is_authenticated %}
                             <div class="d-flex align-items-center gap-2">
-                                <span>Sesión iniciada como {{ user.get_username }}</span>
+                                <span>Sesión iniciada como {{ user.first_name|default:user.username }}</span>
                                 <form method="post" action="{% url 'cerrar_sesion' %}">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-outline-secondary">Cerrar sesión</button>
