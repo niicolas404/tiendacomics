@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from catalogo.models import Comic, Editorial, Reserva
@@ -75,8 +76,23 @@ def reservar(request, comic_id):
     return render(request, 'reservar.html', data)
 
 
+@login_required
+def reservas(request):
+    reservas_usuario = (
+        Reserva.objects.filter(usuario=request.user)
+        .select_related('comic')
+        .order_by('-fecha_reserva', '-pk')
+    )
+    return render(request, 'reservas.html', {'reservas': reservas_usuario})
+
+
+@login_required
 def comprobante(request, codigo):
-    reserva = get_object_or_404(Reserva, codigo=codigo)
+    reserva = get_object_or_404(
+        Reserva,
+        codigo=codigo,
+        usuario=request.user,
+    )
     return render(request, 'comprobante.html', {'reserva': reserva})
 
 

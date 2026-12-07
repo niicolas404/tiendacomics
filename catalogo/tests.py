@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone as datetime_timezone
+from datetime import date, datetime, timedelta, timezone as datetime_timezone
 import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
@@ -13,7 +13,7 @@ from django.utils import timezone
 from .forms import FormReserva, RegistroUsuarioForm
 from .models import Comic, Editorial, Reserva
 from .validators import validar_rut
-from .views import base, comprobante, reservar
+from .views import base, comprobante, reservas, reservar
 
 
 class ComicSearchTests(SimpleTestCase):
@@ -158,6 +158,7 @@ class RegistrationTests(TestCase):
 
         self.assertContains(response, 'Iniciar sesión')
         self.assertContains(response, reverse('sesion'))
+        self.assertContains(response, reverse('reservas'))
         self.assertContains(response, reverse('catalogo_inicio'))
         self.assertIn('class="navbar', page)
         self.assertIn('>Registrarse</a>', page)
@@ -388,6 +389,76 @@ class ReservaAccountTests(TestCase):
         self.comic.refresh_from_db()
         self.assertEqual(self.comic.stock, 2)
 
+    def test_reservas_page_only_shows_current_users_reservations_in_reverse_order(self):
+        another_user = User.objects.create_user(
+            username='otra_cuenta',
+            password='Fuerte-2026-Camino!',
+        )
+        older = Reserva.objects.create(
+            comic=self.comic,
+            usuario=self.user,
+            nombre_cliente='Ana Pérez',
+            correo_cliente='ana@example.com',
+            rut_cliente='12.345.678-5',
+            cantidad_ejemplares=1,
+        )
+        newer = Reserva.objects.create(
+            comic=self.comic,
+            usuario=self.user,
+            nombre_cliente='Ana Pérez',
+            correo_cliente='ana@example.com',
+            rut_cliente='12.345.678-5',
+            cantidad_ejemplares=2,
+        )
+        other_reservation = Reserva.objects.create(
+            comic=self.comic,
+            usuario=another_user,
+            nombre_cliente='Otra persona',
+            correo_cliente='otra@example.com',
+            rut_cliente='12.345.678-5',
+            cantidad_ejemplares=3,
+        )
+        now = timezone.now()
+        Reserva.objects.filter(pk=older.pk).update(
+            fecha_reserva=now - timedelta(days=2)
+        )
+        Reserva.objects.filter(pk=newer.pk).update(
+            fecha_reserva=now - timedelta(days=1)
+        )
+        Reserva.objects.filter(pk=other_reservation.pk).update(fecha_reserva=now)
+
+        response = self.client.get(reverse('reservas'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [reserva.pk for reserva in response.context['reservas']],
+            [newer.pk, older.pk],
+        )
+        self.assertContains(response, str(newer.codigo))
+        self.assertContains(response, 'Batman')
+        self.assertContains(response, '$2.000')
+        self.assertNotContains(response, str(other_reservation.codigo))
+
+    def test_receipt_is_only_available_to_its_owner(self):
+        reservation = Reserva.objects.create(
+            comic=self.comic,
+            usuario=self.user,
+            nombre_cliente='Ana Pérez',
+            correo_cliente='ana@example.com',
+            rut_cliente='12.345.678-5',
+            cantidad_ejemplares=1,
+        )
+        another_user = User.objects.create_user(
+            username='otra_cuenta',
+            password='Fuerte-2026-Camino!',
+        )
+        receipt_url = reverse('comprobante', kwargs={'codigo': reservation.codigo})
+
+        self.assertEqual(self.client.get(receipt_url).status_code, 200)
+
+        self.client.force_login(another_user)
+        self.assertEqual(self.client.get(receipt_url).status_code, 404)
+
 
 class ReservaReceiptTests(SimpleTestCase):
     def test_receipt_shows_reservation_details(self):
@@ -406,12 +477,23 @@ class ReservaReceiptTests(SimpleTestCase):
             total_chileno=lambda: '$3.000',
         )
 
-        with patch('catalogo.views.get_object_or_404', return_value=reserva):
+        request = RequestFactory().get(f'/comprobante/{codigo}')
+        request.user = SimpleNamespace(
+            is_authenticated=True,
+            first_name='',
+            username='cliente_prueba',
+        )
+        with patch('catalogo.views.get_object_or_404', return_value=reserva) as lookup:
             response = comprobante(
-                RequestFactory().get(f'/comprobante/{codigo}'),
+                request,
                 codigo=codigo,
             )
 
+        lookup.assert_called_once_with(
+            Reserva,
+            codigo=codigo,
+            usuario=request.user,
+        )
         page = response.content.decode()
         self.assertIn('Bienvenido a la tienda de cómics', page)
         self.assertIn('Tienda de Cómics. Todos los derechos reservados.', page)

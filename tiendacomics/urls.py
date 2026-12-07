@@ -26,6 +26,7 @@ urlpatterns = [
         auth_views.LogoutView.as_view(next_page='catalogo_inicio'),
         name='cerrar_sesion',
     ),
+    path('reservas/', views.reservas, name='reservas'),
     path('reservar/<int:comic_id>', views.reservar),
     path('comprobante/<uuid:codigo>', views.comprobante, name='comprobante'),
 ]

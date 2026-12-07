@@ -17,8 +17,9 @@
             <div class="alert alert-info text-center display-3" role="alert">
                 Bienvenido a la tienda de cómics
             </div>
-            <nav class="navbar navbar-expand bg-body-tertiary rounded mb-3" aria-label="Cuenta">
-                <div class="container-fluid justify-content-end">
+            <nav class="navbar navbar-expand bg-body-tertiary rounded mb-3" aria-label="Navegación de cuenta">
+                <div class="container-fluid justify-content-between">
+                    <a class="btn btn-outline-primary" href="{% url 'reservas' %}">Mis reservas</a>
                     {% block account_action %}
                         {% if user.is_authenticated %}
                             <div class="d-flex align-items-center gap-2">
