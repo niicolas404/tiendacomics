@@ -52,3 +52,53 @@ python manage.py runserver
 ```
 
 Abre <http://127.0.0.1:8000/> en el navegador. 
+
+
+
+
+## API de catálogo
+
+`q` busca el título sin distinguir mayúsculas y minúsculas. `editorial` recibe
+el ID de una editorial, disponible en `GET /api/editoriales/`. El parámetro
+`buscar` también se admite por compatibilidad.
+
+En el navegador
+
+Inicia el servidor desde D:\TIENDA-DJANGO\tiendacomics:
+*Para ver editoriales: 
+http://127.0.0.1:8000/api/editoriales/
+O Abre: 
+http://127.0.0.1:8000/api/editoriales/ y pega el ID de una editorial.
+
+*Para ver lista de comics disponibles:
+http://127.0.0.1:8000/api/comics/
+O Abre: 
+http://127.0.0.1:8000/api/comics/ y pega el ID del comic
+
+*Prueba la búsqueda: 
+http://127.0.0.1:8000/api/comics/?q=batman
+
+*Prueba el filtro y ambos juntos:
+http://127.0.0.1:8000/api/comics/?editorial=ID
+http://127.0.0.1:8000/api/comics/?q=batman&editorial=ID
+
+Reemplaza ID por el número real. Deberías recibir una lista JSON; si no hay coincidencias, será [].
+
+
+Para ver por Curl; con el serser corriendo, ejecuta en cmd:
+
+Lista de editoriales: 
+curl -i http://127.0.0.1:8000/api/editoriales/
+
+Lista de comics disponibles: 
+curl -i http://127.0.0.1:8000/api/comics/
+
+Comics por ID: 
+curl -i http://127.0.0.1:8000/api/comics/ID/
+
+Prueba de busqueda: 
+curl -i "http://127.0.0.1:8000/api/comics/?q=batman"
+
+Prueba de filtro y ambos juntos por ID: 
+curl -i "http://127.0.0.1:8000/api/comics/?editorial=ID"
+curl -i "http://127.0.0.1:8000/api/comics/?q=batman&editorial=ID"

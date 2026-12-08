@@ -18,3 +18,4 @@ Se usa IA para guardar los datos del proyecto en json y hacer un readme con inst
 Se usa Ia para agregar un registrar.html y que permita regitrar usuarios. Al mismo tiempo le deniega la reserva de comics a un usuario sin autenticación.
 
 Agrega estructura sesión.html con logica de bloques y agrega el formulario junto a las conexiones en views.py con forms.py.
+

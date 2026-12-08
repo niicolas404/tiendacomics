@@ -73,7 +73,7 @@ class CatalogApiTests(TestCase):
 
         response = self.client.get(
             reverse('comic-list'),
-            {'editorial': self.editorial.pk, 'buscar': 'bat'},
+            {'editorial': self.editorial.pk, 'q': 'bat'},
         )
 
         self.assertEqual(response.status_code, 200)
@@ -81,6 +81,45 @@ class CatalogApiTests(TestCase):
             [comic['titulo'] for comic in response.json()],
             ['Batman'],
         )
+
+    def test_comics_can_be_filtered_by_editorial_alone(self):
+        other_editorial = Editorial.objects.create(nombre='Otra editorial')
+        Comic.objects.create(
+            editorial=other_editorial,
+            titulo='Superman',
+            autor='Otro autor',
+            fecha_publicacion=date(2026, 2, 1),
+            portada='portadas/superman.jpg',
+            precio=2000,
+            tomo=1,
+            stock=2,
+            disponible=True,
+        )
+
+        response = self.client.get(
+            reverse('comic-list'),
+            {'editorial': self.editorial.pk},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [comic['titulo'] for comic in response.json()],
+            ['Batman'],
+        )
+
+    def test_comics_can_be_searched_by_title_with_q_or_legacy_buscar(self):
+        for search_param in ('q', 'buscar'):
+            with self.subTest(search_param=search_param):
+                response = self.client.get(
+                    reverse('comic-list'),
+                    {search_param: 'bAt'},
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [comic['titulo'] for comic in response.json()],
+                    ['Batman'],
+                )
 
     def test_unavailable_comics_are_hidden_from_list_and_detail(self):
         self.comic.disponible = False

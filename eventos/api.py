@@ -30,7 +30,10 @@ class ComicViewSet(
             .order_by('pk')
         )
         editorial = self.request.query_params.get('editorial', '').strip()
-        titulo = self.request.query_params.get('buscar', '').strip()
+        titulo = self.request.query_params.get(
+            'q',
+            self.request.query_params.get('buscar', ''),
+        ).strip()
 
         if editorial.isdecimal():
             comics = comics.filter(editorial_id=editorial)
