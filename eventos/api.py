@@ -1,17 +1,25 @@
-from rest_framework import routers, viewsets
+from rest_framework import mixins, routers, viewsets
 from rest_framework.permissions import AllowAny
 
 from catalogo.models import Comic, Editorial
 from .serializer import ComicSerializer, EditorialSerializer
 
 
-class EditorialViewSet(viewsets.ReadOnlyModelViewSet):
+class EditorialViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
     queryset = Editorial.objects.all().order_by('nombre')
     serializer_class = EditorialSerializer
     permission_classes = (AllowAny,)
 
 
-class ComicViewSet(viewsets.ReadOnlyModelViewSet):
+class ComicViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
     serializer_class = ComicSerializer
     permission_classes = (AllowAny,)
 
