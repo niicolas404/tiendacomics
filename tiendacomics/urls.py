@@ -2,13 +2,14 @@
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.urls import path
+from django.urls import include, path
 from catalogo import views
 from catalogo.forms import InicioSesionForm
 from tiendacomics import settings
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include('eventos.api')),
     path('', views.base, name='catalogo_inicio'),
     path('registrar/', views.registrar, name='registrar'),
     path(
