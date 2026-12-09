@@ -1,10 +1,11 @@
-from django.db import transaction
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from catalogo.models import Comic, Editorial, Reserva
 
 from catalogo.forms import FormReserva, RegistroUsuarioForm
+from catalogo.services import crear_reserva
 
 def base(request):
     comics = Comic.objects.filter(disponible=True)
@@ -34,32 +35,22 @@ def reservar(request, comic_id):
     if request.method == 'POST':
         form = FormReserva(request.POST)
         if form.is_valid():
-            with transaction.atomic():
-                comic = get_object_or_404(
-                    Comic.objects.select_for_update(),
-                    id=comic_id,
-                    disponible=True,
+            try:
+                reserva = crear_reserva(
+                    usuario=request.user,
+                    comic_id=comic_id,
+                    rut_cliente=form.cleaned_data['rut_cliente'],
+                    cantidad_ejemplares=form.cleaned_data[
+                        'cantidad_ejemplares'
+                    ],
                 )
-                cantidad = form.cleaned_data['cantidad_ejemplares']
-                if cantidad > comic.stock:
-                    form.add_error(
-                        'cantidad_ejemplares',
-                        f'Solo hay {comic.stock} ejemplares disponibles.',
-                    )
-                else:
-                    reserva = Reserva.objects.create(
-                        comic=comic,
-                        usuario=request.user,
-                        nombre_cliente=(
-                            request.user.first_name or request.user.get_username()
-                        ),
-                        correo_cliente=request.user.email,
-                        rut_cliente=form.cleaned_data['rut_cliente'],
-                        cantidad_ejemplares=cantidad,
-                    )
-                    comic.stock -= cantidad
-                    comic.save(update_fields=['stock'])
-                    return redirect('comprobante', codigo=reserva.codigo)
+            except ValidationError as exc:
+                for field, errors in exc.message_dict.items():
+                    form_field = field if field in form.fields else None
+                    for error in errors:
+                        form.add_error(form_field, error)
+            else:
+                return redirect('comprobante', codigo=reserva.codigo)
     else:
         form = FormReserva() if authenticated else None
 

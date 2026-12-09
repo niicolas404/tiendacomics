@@ -250,16 +250,21 @@ class ReservaSubmissionTests(SimpleTestCase):
         )
         return request
 
-    def test_rejects_reservation_above_available_stock(self):
+    def test_displays_reservation_stock_error(self):
         comic = self.comic_with_stock(stock=2)
         request = self.request_with_authentication(
             RequestFactory().post('/reservar/1', self.valid_data(cantidad='3'))
         )
         with (
-            patch('catalogo.views.get_object_or_404', side_effect=[comic, comic]),
-            patch('catalogo.views.Comic.objects.select_for_update'),
-            patch('catalogo.views.transaction.atomic'),
-            patch('catalogo.views.Reserva.objects.create') as create_reservation,
+            patch('catalogo.views.get_object_or_404', return_value=comic),
+            patch(
+                'catalogo.views.crear_reserva',
+                side_effect=ValidationError({
+                    'cantidad_ejemplares': (
+                        'Solo hay 2 ejemplares disponibles.'
+                    )
+                }),
+            ) as create_reservation,
         ):
             response = reservar(
                 request,
@@ -268,8 +273,12 @@ class ReservaSubmissionTests(SimpleTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn('Solo hay 2 ejemplares disponibles.', response.content.decode())
-        create_reservation.assert_not_called()
-        comic.save.assert_not_called()
+        create_reservation.assert_called_once_with(
+            usuario=request.user,
+            comic_id=1,
+            rut_cliente='12.345.678-5',
+            cantidad_ejemplares=3,
+        )
 
     def test_saves_reservation_decreases_stock_and_redirects_to_receipt(self):
         comic = self.comic_with_stock(stock=5)
@@ -278,11 +287,9 @@ class ReservaSubmissionTests(SimpleTestCase):
             RequestFactory().post('/reservar/1', self.valid_data(cantidad='3'))
         )
         with (
-            patch('catalogo.views.get_object_or_404', side_effect=[comic, comic]),
-            patch('catalogo.views.Comic.objects.select_for_update'),
-            patch('catalogo.views.transaction.atomic'),
+            patch('catalogo.views.get_object_or_404', return_value=comic),
             patch(
-                'catalogo.views.Reserva.objects.create',
+                'catalogo.views.crear_reserva',
                 return_value=MagicMock(codigo=reservation_code),
             ) as create_reservation,
         ):
@@ -296,13 +303,9 @@ class ReservaSubmissionTests(SimpleTestCase):
             response.url,
             reverse('comprobante', kwargs={'codigo': reservation_code}),
         )
-        self.assertEqual(comic.stock, 2)
-        comic.save.assert_called_once_with(update_fields=['stock'])
         create_reservation.assert_called_once_with(
-            comic=comic,
             usuario=request.user,
-            nombre_cliente='Ana Pérez',
-            correo_cliente='ana@example.com',
+            comic_id=1,
             rut_cliente='12.345.678-5',
             cantidad_ejemplares=3,
         )

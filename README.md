@@ -53,10 +53,10 @@ python manage.py runserver
 
 Abre <http://127.0.0.1:8000/> en el navegador. 
 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
-
-## API de catálogo
+## API publica de catálogo
 
 `q` busca el título sin distinguir mayúsculas y minúsculas. `editorial` recibe
 el ID de una editorial, disponible en `GET /api/editoriales/`. El parámetro
@@ -84,21 +84,131 @@ http://127.0.0.1:8000/api/comics/?q=batman&editorial=ID
 
 Reemplaza ID por el número real. Deberías recibir una lista JSON; si no hay coincidencias, será [].
 
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-Para ver por Curl; con el serser corriendo, ejecuta en cmd:
 
-Lista de editoriales: 
-curl -i http://127.0.0.1:8000/api/editoriales/
+### Consultas de catálogo con curl desde CMD
 
-Lista de comics disponibles: 
-curl -i http://127.0.0.1:8000/api/comics/
+Ejecuta cada comando en CMD con el servidor en marcha. Reemplaza `ID` por
+el identificador real.
 
-Comics por ID: 
-curl -i http://127.0.0.1:8000/api/comics/ID/
+**Listar editoriales**
 
-Prueba de busqueda: 
+```cmd
+curl -i "http://127.0.0.1:8000/api/editoriales/"
+```
+
+**Listar cómics disponibles**
+
+```cmd
+curl -i "http://127.0.0.1:8000/api/comics/"
+```
+
+**Consultar un cómic por ID**
+
+```cmd
+curl -i "http://127.0.0.1:8000/api/comics/ID/"
+```
+
+**Buscar cómics por título**
+
+```cmd
 curl -i "http://127.0.0.1:8000/api/comics/?q=batman"
+```
 
-Prueba de filtro y ambos juntos por ID: 
+**Filtrar cómics por editorial**
+
+```cmd
 curl -i "http://127.0.0.1:8000/api/comics/?editorial=ID"
+```
+
+**Combinar búsqueda por título y filtro por editorial**
+
+```cmd
 curl -i "http://127.0.0.1:8000/api/comics/?q=batman&editorial=ID"
+```
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+## API privada de reservas y administración (JWT)
+
+Ejecuta estos comandos desde CMD con el servidor en marcha. Sustituye
+`USUARIO` y `CONTRASENA` por las credenciales de la cuenta.
+
+Todas las rutas privadas requieren un JWT en la cabecera
+`Authorization: Bearer ACCESS_TOKEN`. Iniciar sesión en la tienda o en el
+admin no sustituye este token. Abrir la URL desde la barra del navegador no
+envía la cabecera; utiliza `curl`, Postman o Thunder Client. Sin un JWT válido,
+o con uno vencido, la respuesta es `401`.
+
+**1. Obtener un access token y un refresh token**
+
+```cmd
+curl -i -X POST "http://127.0.0.1:8000/api/token/" -H "Content-Type: application/json" -d "{\"username\":\"USUARIO\",\"password\":\"CONTRASENA\"}"
+```
+
+La respuesta contiene `access` y `refresh`. Usa el valor de `access` en las
+solicitudes protegidas. El access token vence en 30 minutos.
+
+**2. Ver reservas del usuario:
+```cmd
+curl -i "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer PEGA_AQUI_EL_ACCESS"
+```
+
+**3. Renovar el access token con el refresh token**
+
+```cmd
+curl -i -X POST "http://127.0.0.1:8000/api/token/refresh/" -H "Content-Type: application/json" -d "{\"refresh\":\"REFRESH_TOKEN\"}"
+```
+
+El refresh token es válido por 1 día. En los siguientes comandos, reemplaza
+`ACCESS_TOKEN` por el valor de `access` recibido al obtener o renovar el token.
+No escribas los signos `< >`; usa el token real.
+
+| Método y ruta | Acceso | Comportamiento |
+| --- | --- | --- |
+| `GET /api/reservas/` | Cuenta autenticada | Lista solo las reservas de esa cuenta. |
+| `GET /api/reservas/<id>/` | Dueño autenticado | Una reserva ajena o inexistente responde `404`. |
+| `POST /api/reservas/` | Cuenta autenticada | Crea una reserva. El usuario, nombre y correo se toman de la cuenta autenticada. |
+| `PATCH /api/comics/<id>/` | Solo staff | Modifica `precio`, `stock` o `disponible`. |
+
+**4. Listar las reservas de la cuenta del token**
+
+```cmd
+curl -i "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN"
+```
+
+**5. Consultar una reserva propia por ID numérico**
+
+Reemplaza `ID` por el `id` numérico de la reserva; no uses el código UUID.
+
+```cmd
+curl -i "http://127.0.0.1:8000/api/reservas/ID/" -H "Authorization: Bearer ACCESS_TOKEN"
+```
+
+**6. Crear una reserva**
+
+Reemplaza `3` por el ID de un cómic disponible.
+
+```cmd
+curl -i -X POST "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"comic\":3,\"rut_cliente\":\"12.345.678-5\",\"cantidad_ejemplares\":1}"
+```
+
+**7. Modificar precio, stock o disponibilidad de un cómic (solo staff)**
+
+Reemplaza `ID` por el identificador real del cómic.
+
+```cmd
+curl -i -X PATCH "http://127.0.0.1:8000/api/comics/ID/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"precio\":18000,\"stock\":5,\"disponible\":true}"
+```
+
+Para modificar cómics, el token debe pertenecer a una cuenta staff.
+
+El cuerpo de `POST /api/reservas/` acepta `comic` (ID), `rut_cliente` y
+`cantidad_ejemplares`. Se valida el RUT y la cantidad (de 1 a 3); la reserva
+no puede superar el stock ni usar un cómic no disponible. Los errores de
+validación responden `400`. Las reservas no se pueden modificar ni eliminar
+por la API. El catálogo sigue permitiendo lecturas públicas; las personas sin
+permisos de staff reciben `403` al intentar modificar un cómic.

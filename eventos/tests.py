@@ -9,7 +9,7 @@ from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
-from catalogo.models import Comic, Editorial
+from catalogo.models import Comic, Editorial, Reserva
 
 
 class PrivateApiView(APIView):
@@ -197,7 +197,237 @@ class CatalogApiTests(TestCase):
                     HTTP_AUTHORIZATION=f'Bearer {token}',
                 )
 
+                expected_status = (
+                    403
+                    if url == comic_detail and method in ('PUT', 'PATCH')
+                    else 405
+                )
+                self.assertEqual(response.status_code, expected_status)
+
+    def test_staff_can_patch_comic_and_view_unavailable_comics(self):
+        self.comic.disponible = False
+        self.comic.save(update_fields=['disponible'])
+        staff_user = get_user_model().objects.create_user(
+            username='catalog-staff',
+            password='test-password',
+            is_staff=True,
+        )
+        token = AccessToken.for_user(staff_user)
+        detail_url = reverse('comic-detail', kwargs={'pk': self.comic.pk})
+
+        public_response = self.client.get(detail_url)
+        staff_response = self.client.get(
+            detail_url,
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+        self.assertEqual(public_response.status_code, 404)
+        self.assertEqual(staff_response.status_code, 200)
+
+        response = self.client.patch(
+            detail_url,
+            data='{"precio": 2500, "stock": 5, "disponible": true}',
+            content_type='application/json',
+            HTTP_AUTHORIZATION=f'Bearer {token}',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.comic.refresh_from_db()
+        self.assertEqual(self.comic.precio, 2500)
+        self.assertEqual(self.comic.stock, 5)
+        self.assertTrue(self.comic.disponible)
+
+
+class ReservaApiTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username='reserva-user',
+            first_name='Ana Pérez',
+            email='ana@example.com',
+            password='test-password',
+        )
+        self.other_user = get_user_model().objects.create_user(
+            username='otra-cuenta',
+            first_name='Otra persona',
+            email='otra@example.com',
+            password='test-password',
+        )
+        editorial = Editorial.objects.create(nombre='Editorial de reservas')
+        self.comic = Comic.objects.create(
+            editorial=editorial,
+            titulo='Cómic de reserva',
+            autor='Autor de prueba',
+            fecha_publicacion=date(2026, 1, 1),
+            portada='portadas/reserva.jpg',
+            precio=1500,
+            tomo=1,
+            stock=4,
+            disponible=True,
+        )
+        self.token = AccessToken.for_user(self.user)
+        self.url = reverse('reserva-list')
+        self.auth = {'HTTP_AUTHORIZATION': f'Bearer {self.token}'}
+
+    def create_reservation(self, user, quantity=1):
+        return Reserva.objects.create(
+            comic=self.comic,
+            usuario=user,
+            nombre_cliente=user.first_name or user.get_username(),
+            correo_cliente=user.email,
+            rut_cliente='12.345.678-5',
+            cantidad_ejemplares=quantity,
+        )
+
+    def test_reservation_routes_require_authentication_and_scope_to_owner(self):
+        own_reservation = self.create_reservation(self.user)
+        other_reservation = self.create_reservation(self.other_user)
+
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        unauthenticated_create = self.client.post(
+            self.url,
+            data={
+                'comic': self.comic.pk,
+                'rut_cliente': '12.345.678-5',
+                'cantidad_ejemplares': 1,
+            },
+            content_type='application/json',
+        )
+        self.assertEqual(unauthenticated_create.status_code, 401)
+
+        expired_token = AccessToken.for_user(self.user)
+        expired_token.set_exp(lifetime=timedelta(seconds=-1))
+        expired_response = self.client.get(
+            self.url,
+            HTTP_AUTHORIZATION=f'Bearer {expired_token}',
+        )
+        self.assertEqual(expired_response.status_code, 401)
+
+        response = self.client.get(self.url, **self.auth)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [reservation['id'] for reservation in response.json()],
+            [own_reservation.pk],
+        )
+
+        own_detail = self.client.get(
+            reverse('reserva-detail', kwargs={'pk': own_reservation.pk}),
+            **self.auth,
+        )
+        other_detail = self.client.get(
+            reverse('reserva-detail', kwargs={'pk': other_reservation.pk}),
+            **self.auth,
+        )
+        self.assertEqual(own_detail.status_code, 200)
+        self.assertEqual(other_detail.status_code, 404)
+
+    def test_logged_in_web_session_alone_does_not_authenticate_api(self):
+        self.create_reservation(self.user)
+        self.client.force_login(self.user)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_reservations_cannot_be_updated_or_deleted_through_the_api(self):
+        reservation = self.create_reservation(self.user)
+        detail_url = reverse('reserva-detail', kwargs={'pk': reservation.pk})
+
+        for method in ('PUT', 'PATCH', 'DELETE'):
+            with self.subTest(method=method):
+                response = self.client.generic(
+                    method,
+                    detail_url,
+                    data='{}',
+                    content_type='application/json',
+                    **self.auth,
+                )
                 self.assertEqual(response.status_code, 405)
+
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.cantidad_ejemplares, 1)
+
+    def test_create_reservation_uses_authenticated_user_and_reduces_stock(self):
+        response = self.client.post(
+            self.url,
+            data={
+                'comic': self.comic.pk,
+                'rut_cliente': '12.345.678-5',
+                'cantidad_ejemplares': 2,
+                'usuario': self.other_user.pk,
+                'nombre_cliente': 'Nombre falso',
+                'correo_cliente': 'falso@example.com',
+            },
+            content_type='application/json',
+            **self.auth,
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        reservation = Reserva.objects.get()
+        self.assertEqual(reservation.usuario, self.user)
+        self.assertEqual(reservation.nombre_cliente, 'Ana Pérez')
+        self.assertEqual(reservation.correo_cliente, 'ana@example.com')
+        self.assertEqual(reservation.cantidad_ejemplares, 2)
+        self.comic.refresh_from_db()
+        self.assertEqual(self.comic.stock, 2)
+
+    def test_invalid_rut_quantity_stock_and_availability_are_rejected(self):
+        invalid_reservations = (
+            (
+                {'comic': self.comic.pk, 'rut_cliente': '12.345.678-4',
+                 'cantidad_ejemplares': 1},
+                'rut_cliente',
+            ),
+            (
+                {'comic': self.comic.pk, 'rut_cliente': '12.345.678-5',
+                 'cantidad_ejemplares': 0},
+                'cantidad_ejemplares',
+            ),
+            (
+                {'comic': self.comic.pk, 'rut_cliente': '12.345.678-5',
+                 'cantidad_ejemplares': 4},
+                'cantidad_ejemplares',
+            ),
+        )
+        for data, error_field in invalid_reservations:
+            with self.subTest(data=data):
+                response = self.client.post(
+                    self.url,
+                    data=data,
+                    content_type='application/json',
+                    **self.auth,
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(error_field, response.json())
+
+        self.comic.stock = 1
+        self.comic.save(update_fields=['stock'])
+        response = self.client.post(
+            self.url,
+            data={
+                'comic': self.comic.pk,
+                'rut_cliente': '12.345.678-5',
+                'cantidad_ejemplares': 2,
+            },
+            content_type='application/json',
+            **self.auth,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Solo hay 1 ejemplares disponibles.', str(response.json()))
+
+        self.comic.disponible = False
+        self.comic.save(update_fields=['disponible'])
+        response = self.client.post(
+            self.url,
+            data={
+                'comic': self.comic.pk,
+                'rut_cliente': '12.345.678-5',
+                'cantidad_ejemplares': 1,
+            },
+            content_type='application/json',
+            **self.auth,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('no está disponible', str(response.json()))
+        self.assertEqual(Reserva.objects.count(), 0)
 
 
 class JwtTokenTests(TestCase):
