@@ -1,5 +1,5 @@
 from rest_framework import mixins, routers, viewsets
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 
 from catalogo.models import Comic, Editorial
 from .serializer import ComicSerializer, EditorialSerializer
@@ -12,7 +12,7 @@ class EditorialViewSet(
 ):
     queryset = Editorial.objects.all().order_by('nombre')
     serializer_class = EditorialSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAuthenticatedOrReadOnly,)
 
 
 class ComicViewSet(
@@ -21,7 +21,7 @@ class ComicViewSet(
     viewsets.GenericViewSet,
 ):
     serializer_class = ComicSerializer
-    permission_classes = (AllowAny,)
+    permission_classes = (IsAuthenticatedOrReadOnly,)
 
     def get_queryset(self):
         comics = (

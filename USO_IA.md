@@ -19,3 +19,5 @@ Se usa Ia para agregar un registrar.html y que permita regitrar usuarios. Al mis
 
 Agrega estructura sesión.html con logica de bloques y agrega el formulario junto a las conexiones en views.py con forms.py.
 
+Se usa para agregar rutas de tokens en el urls.py y además para agregar permisos de autenticación a los ViewSet en Api.py de eventos
+
