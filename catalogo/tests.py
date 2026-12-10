@@ -158,7 +158,10 @@ class RegistrationTests(TestCase):
 
         self.assertContains(response, 'Iniciar sesión')
         self.assertContains(response, reverse('sesion'))
-        self.assertContains(response, reverse('reservas'))
+        self.assertRegex(
+            page,
+            rf'<a class="btn btn-outline-primary" href="{reverse("registrar")}">Mis reservas</a>',
+        )
         self.assertContains(response, reverse('catalogo_inicio'))
         self.assertIn('class="navbar', page)
         self.assertIn('>Registrarse</a>', page)
@@ -174,6 +177,10 @@ class RegistrationTests(TestCase):
 
         self.assertContains(response, 'Sesión iniciada como cliente_autenticado')
         self.assertContains(response, 'Cerrar sesión')
+        self.assertRegex(
+            response.content.decode(),
+            rf'<a class="btn btn-outline-primary" href="{reverse("reservas")}">Mis reservas</a>',
+        )
 
         response = self.client.post(reverse('cerrar_sesion'))
 

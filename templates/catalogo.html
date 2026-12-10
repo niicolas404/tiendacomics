@@ -19,7 +19,11 @@
             </div>
             <nav class="navbar navbar-expand bg-body-tertiary rounded mb-3" aria-label="Navegación de cuenta">
                 <div class="container-fluid justify-content-between">
-                    <a class="btn btn-outline-primary" href="{% url 'reservas' %}">Mis reservas</a>
+                    {% if user.is_authenticated %}
+                        <a class="btn btn-outline-primary" href="{% url 'reservas' %}">Mis reservas</a>
+                    {% else %}
+                        <a class="btn btn-outline-primary" href="{% url 'registrar' %}">Mis reservas</a>
+                    {% endif %}
                     {% block account_action %}
                         {% if user.is_authenticated %}
                             <div class="d-flex align-items-center gap-2">
