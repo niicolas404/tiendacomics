@@ -190,10 +190,10 @@ curl -i "http://127.0.0.1:8000/api/reservas/ID/" -H "Authorization: Bearer ACCES
 
 **6. Crear una reserva**
 
-Reemplaza `3` por el ID de un cómic disponible.
+Reemplaza `3` por el ID de un cómic disponible y con stock.
 
 ```cmd
-curl -i -X POST "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"comic\":3,\"rut_cliente\":\"12.345.678-5\",\"cantidad_ejemplares\":1}"
+curl -i -X POST "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer PEGA EL ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"comic\":3,\"rut_cliente\":\"PEGA AQUÍ EL RUT\",\"cantidad_ejemplares\":1}"
 ```
 
 **7. Modificar precio, stock o disponibilidad de un cómic (solo staff)**
@@ -212,3 +212,5 @@ no puede superar el stock ni usar un cómic no disponible. Los errores de
 validación responden `400`. Las reservas no se pueden modificar ni eliminar
 por la API. El catálogo sigue permitiendo lecturas públicas; las personas sin
 permisos de staff reciben `403` al intentar modificar un cómic.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

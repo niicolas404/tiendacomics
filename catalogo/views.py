@@ -23,7 +23,7 @@ def base(request):
         'search_query': search_query,
         'selected_editorial': selected_editorial,
     }
-    return render(request, 'base.html', data)
+    return render(request, 'catalogo.html', data)
 
 def reservar(request, comic_id):
     comic = get_object_or_404(Comic, id=comic_id, disponible=True)
@@ -64,7 +64,7 @@ def reservar(request, comic_id):
         ),
         'cliente_correo': request.user.email if authenticated else '',
     }
-    return render(request, 'reservar.html', data)
+    return render(request, 'detalle.html', data)
 
 
 @login_required
@@ -92,11 +92,11 @@ def registrar(request):
         form = RegistroUsuarioForm(request.POST)
         if form.is_valid():
             form.save()
-            return render(request, 'registrar.html', {
+            return render(request, 'registro.html', {
                 'registro_exitoso': True,
                 'sesion_url': reverse('sesion'),
             })
     else:
         form = RegistroUsuarioForm()
 
-    return render(request, 'registrar.html', {'form': form})
+    return render(request, 'registro.html', {'form': form})
