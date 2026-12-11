@@ -213,4 +213,6 @@ validación responden `400`. Las reservas no se pueden modificar ni eliminar
 por la API. El catálogo sigue permitiendo lecturas públicas; las personas sin
 permisos de staff reciben `403` al intentar modificar un cómic.
 
-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
