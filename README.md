@@ -1,218 +1,213 @@
 # Tienda de cómics
 
+Aplicación Django para consultar un catálogo de cómics, crear reservas y
+administrarlas desde el sitio web o mediante una API REST.
+
+## Información del proyecto
+
+- **URL pública:** <https://niicolasjara.pythonanywhere.com/>
+- **Integrante:** Nicolás Giovanni Jara Herrera
+- **Tecnologías:** Python, Django, Django REST Framework, SQLite y JWT
+
 ## Requisitos
 
 - Git
-- Python compatible con la versión de Django indicada en `requeriments.txt`
+- Python compatible con las versiones fijadas en `requirements.txt`
 
-## Instalación en Windows (PowerShell)
+## Instalación y ejecución local (Windows / PowerShell)
 
 Clona el repositorio y entra a la carpeta que contiene `manage.py`:
 
 ```powershell
-git clone https://github.com/TU_USUARIO/TU_REPOSITORIO.git
-cd TU_REPOSITORIO
+git clone https://github.com/niicolas404/tiendacomics.git
+cd tiendacomics
 ```
 
-Reemplaza la URL y el nombre de carpeta de ejemplo por los del repositorio.
-Desde esa carpeta, crea y activa un entorno virtual:
+Crea y activa un entorno virtual e instala las dependencias:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install -r .\requirements.txt
 ```
 
-Instala las dependencias del proyecto:
+Si PowerShell no permite activar el entorno, puedes invocar directamente su
+intérprete:
 
 ```powershell
-python -m pip install -r .\requeriments.txt
+.\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
 ```
 
-Si PowerShell no permite activar el entorno, usa directamente su intérprete:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r .\requeriments.txt
-```
-
-En ese caso, usa también `.\.venv\Scripts\python.exe` en lugar de `python`
-para los comandos `manage.py` de las secciones siguientes.
-
-## Preparar y ejecutar
-
-Aplica las migraciones para crear la base de datos SQLite:
+Aplica las migraciones y ejecuta el servidor local:
 
 ```powershell
 python manage.py migrate
-```
-
-Inicia el servidor de desarrollo:
-
-```powershell
 python manage.py runserver
 ```
 
-Abre <http://127.0.0.1:8000/> en el navegador. 
+Abre <http://127.0.0.1:8000/>. En el entorno local, Django usa SQLite en
+`db.sqlite3` y sirve las imágenes desde `media/`.
 
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+## Usuarios de prueba
 
+Estas cuentas corresponden a los datos de prueba del ejercicio. No reutilices
+estas contraseñas en otros servicios.
 
-## API publica de catálogo
+| Usuario | Contraseña de prueba | Grupo | Staff | Superusuario |
+| --- | --- | --- | --- | --- |
+| `admin` | `Inacap.2026` | Ninguno | Sí | Sí |
+| `tienda` | `Inacap.2026` | Tienda | Sí | No |
+| `cliente1` | `Inacap.2026` | Ninguno | No | No |
+| `cliente2` | `Inacap.2026` | Ninguno | No | No |
 
-`q` busca el título sin distinguir mayúsculas y minúsculas. `editorial` recibe
-el ID de una editorial, disponible en `GET /api/editoriales/`. El parámetro
-`buscar` también se admite por compatibilidad.
+`cliente1` y `cliente2` tienen al menos dos reservas cada uno en los datos de
+prueba. Las reservas se muestran únicamente a su usuario propietario.
 
-En el navegador
+## Rutas del sitio web
 
-Inicia el servidor desde D:\TIENDA-DJANGO\tiendacomics:
-*Para ver editoriales: 
-http://127.0.0.1:8000/api/editoriales/
-O Abre: 
-http://127.0.0.1:8000/api/editoriales/ y pega el ID de una editorial.
+Las rutas web usan la sesión de Django. Las páginas marcadas como públicas no
+requieren iniciar sesión; `/reservas/` y los comprobantes requieren una sesión
+del usuario propietario.
 
-*Para ver lista de comics disponibles:
-http://127.0.0.1:8000/api/comics/
-O Abre: 
-http://127.0.0.1:8000/api/comics/ y pega el ID del comic
+| Método | Ruta | Acceso | Función |
+| --- | --- | --- | --- |
+| `GET` | `/` | Público | Catálogo de cómics disponibles; permite buscar y filtrar por editorial. |
+| `GET` | `/reservar/<comic_id>` | Público | Detalle del cómic y formulario de reserva para usuario autenticado. |
+| `POST` | `/reservar/<comic_id>` | Sesión requerida para reservar + CSRF | Valida y crea una reserva; si no hay sesión, redirige a registro. |
+| `GET` | `/registrar/` | Público | Formulario de creación de cuenta. |
+| `POST` | `/registrar/` | Público + CSRF | Valida y registra una cuenta con los validadores de contraseña de Django. |
+| `GET` | `/sesion/` | Público | Formulario de inicio de sesión. |
+| `POST` | `/sesion/` | Público + CSRF | Inicia sesión con usuario y contraseña. |
+| `POST` | `/cerrar-sesion/` | Usuario con sesión + CSRF | Cierra la sesión. |
+| `GET` | `/reservas/` | Usuario autenticado | Lista las reservas del usuario actual. |
+| `GET` | `/comprobante/<codigo_uuid>` | Usuario autenticado, propietario de la reserva | Muestra el comprobante y su código QR. |
+| `GET`, `POST` | `/admin/` | Usuario staff; algunas acciones requieren superusuario | Administración Django de usuarios, cómics, editoriales y reservas mediante formularios CRUD. |
 
-*Prueba la búsqueda: 
-http://127.0.0.1:8000/api/comics/?q=batman
+Los formularios POST del sitio usan protección CSRF. En producción se accede
+por HTTPS.
 
-*Prueba el filtro y ambos juntos:
-http://127.0.0.1:8000/api/comics/?editorial=ID
-http://127.0.0.1:8000/api/comics/?q=batman&editorial=ID
+## API REST
 
-Reemplaza ID por el número real. Deberías recibir una lista JSON; si no hay coincidencias, será [].
+Las rutas de la API se sirven bajo `/api/`. Las lecturas de catálogo son
+públicas. Las rutas privadas requieren un JWT en la cabecera
+`Authorization: Bearer ACCESS_TOKEN`; la sesión del sitio o del admin no
+sustituye ese token.
 
--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Método | Ruta | ¿Exige token? | Ejemplo de petición |
+| --- | --- | --- | --- |
+| `GET` | `/api/` | No | `curl -i "https://niicolasjara.pythonanywhere.com/api/"` |
+| `GET` | `/api/editoriales/` | No | `curl -i "https://niicolasjara.pythonanywhere.com/api/editoriales/"` |
+| `GET` | `/api/editoriales/<id>/` | No | `curl -i "https://niicolasjara.pythonanywhere.com/api/editoriales/ID/"` |
+| `GET` | `/api/comics/` | No | `curl -i "https://niicolasjara.pythonanywhere.com/api/comics/?q=batman&editorial=ID"` |
+| `GET` | `/api/comics/<id>/` | No | `curl -i "https://niicolasjara.pythonanywhere.com/api/comics/ID/"` |
+| `PATCH` | `/api/comics/<id>/` | Sí: JWT de usuario staff | `curl -i -X PATCH "https://niicolasjara.pythonanywhere.com/api/comics/ID/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"precio\":18000,\"stock\":5,\"disponible\":true}"` |
+| `GET` | `/api/reservas/` | Sí: JWT de usuario autenticado | `curl -i "https://niicolasjara.pythonanywhere.com/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN"` |
+| `GET` | `/api/reservas/<id>/` | Sí: JWT del propietario | `curl -i "https://niicolasjara.pythonanywhere.com/api/reservas/RESERVA_ID/" -H "Authorization: Bearer ACCESS_TOKEN"` |
+| `POST` | `/api/reservas/` | Sí: JWT de usuario autenticado | `curl -i -X POST "https://niicolasjara.pythonanywhere.com/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"comic\":COMIC_ID,\"rut_cliente\":\"RUT_VALIDO\",\"cantidad_ejemplares\":1}"` |
+| `POST` | `/api/token/` | No: requiere usuario y contraseña en el cuerpo | `curl -i -X POST "https://niicolasjara.pythonanywhere.com/api/token/" -H "Content-Type: application/json" -d "{\"username\":\"USUARIO\",\"password\":\"CONTRASENA\"}"` |
+| `POST` | `/api/token/refresh/` | Sí: requiere el token `refresh` en el cuerpo | `curl -i -X POST "https://niicolasjara.pythonanywhere.com/api/token/refresh/" -H "Content-Type: application/json" -d "{\"refresh\":\"REFRESH_TOKEN\"}"` |
 
+El token de acceso vence en 30 minutos y el token de renovación en 1 día. La
+API no permite modificar ni eliminar reservas. La creación valida el RUT, la
+cantidad (de 1 a 3), el stock disponible y que el cómic esté disponible.
 
-### Consultas de catálogo con curl desde CMD
+Reemplaza `ID`, `RESERVA_ID`, `COMIC_ID`, `RUT_VALIDO`, `USUARIO` y
+`CONTRASENA` por valores válidos. Para probar en local, cambia el host
+`https://niicolasjara.pythonanywhere.com` por `http://127.0.0.1:8000`.
 
-Ejecuta cada comando en CMD con el servidor en marcha. Reemplaza `ID` por
-el identificador real.
+Para consultar una reserva concreta, primero usa `GET /api/reservas/` y toma
+el valor numérico del campo `id` de una de tus reservas; úsalo como
+`RESERVA_ID`. La respuesta del endpoint de token contiene `access` y
+`refresh`. Usa `access` como `ACCESS_TOKEN` en las solicitudes protegidas y no
+publiques ni compartas esos tokens.
 
-**Listar editoriales**
+### Ejemplos de peticiones con curl desde Windows CMD
+
+Los siguientes ejemplos complementan la tabla anterior. Reemplaza `ID`,
+`RESERVA_ID`, `COMIC_ID`, `RUT_VALIDO`, `USUARIO`, `CONTRASENA`,
+`ACCESS_TOKEN` y `REFRESH_TOKEN` por valores válidos. Para probar en local,
+cambia `https://niicolasjara.pythonanywhere.com` por
+`http://127.0.0.1:8000`.
+
+**Consultar el índice de la API**
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/editoriales/"
+curl -i "https://niicolasjara.pythonanywhere.com/api/"
 ```
 
-**Listar cómics disponibles**
+**Listar editoriales y consultar una editorial por ID**
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/comics/"
+curl -i "https://niicolasjara.pythonanywhere.com/api/editoriales/"
+curl -i "https://niicolasjara.pythonanywhere.com/api/editoriales/ID/"
 ```
 
-**Consultar un cómic por ID**
+**Listar cómics disponibles y consultar un cómic por ID**
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/comics/ID/"
+curl -i "https://niicolasjara.pythonanywhere.com/api/comics/"
+curl -i "https://niicolasjara.pythonanywhere.com/api/comics/ID/"
 ```
 
-**Buscar cómics por título**
+**Buscar cómics por título y filtrar por editorial**
+
+`q` busca por título; `editorial` recibe el ID de una editorial. También se
+admite el parámetro `buscar` como alternativa a `q`.
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/comics/?q=batman"
+curl -i "https://niicolasjara.pythonanywhere.com/api/comics/?q=batman"
+curl -i "https://niicolasjara.pythonanywhere.com/api/comics/?editorial=ID"
+curl -i "https://niicolasjara.pythonanywhere.com/api/comics/?q=batman&editorial=ID"
 ```
 
-**Filtrar cómics por editorial**
+**Obtener access token y refresh token**
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/comics/?editorial=ID"
+curl -i -X POST "https://niicolasjara.pythonanywhere.com/api/token/" -H "Content-Type: application/json" -d "{\"username\":\"USUARIO\",\"password\":\"CONTRASENA\"}"
 ```
 
-**Combinar búsqueda por título y filtro por editorial**
+La respuesta contiene `access` y `refresh`. Usa `access` como
+`ACCESS_TOKEN` en las solicitudes protegidas. No publiques ni compartas los
+tokens.
+
+**Listar las reservas propias**
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/comics/?q=batman&editorial=ID"
+curl -i "https://niicolasjara.pythonanywhere.com/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
+La respuesta incluye el campo numérico `id` de cada reserva. Usa ese valor
+como `RESERVA_ID` para consultar una reserva específica.
 
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
-## API privada de reservas y administración (JWT)
-
-Ejecuta estos comandos desde CMD con el servidor en marcha. Sustituye
-`USUARIO` y `CONTRASENA` por las credenciales de la cuenta.
-
-Todas las rutas privadas requieren un JWT en la cabecera
-`Authorization: Bearer ACCESS_TOKEN`. Iniciar sesión en la tienda o en el
-admin no sustituye este token. Abrir la URL desde la barra del navegador no
-envía la cabecera; utiliza `curl`, Postman o Thunder Client. Sin un JWT válido,
-o con uno vencido, la respuesta es `401`.
-
-**1. Obtener un access token y un refresh token**
+**Consultar una reserva propia por ID numérico**
 
 ```cmd
-curl -i -X POST "http://127.0.0.1:8000/api/token/" -H "Content-Type: application/json" -d "{\"username\":\"USUARIO\",\"password\":\"CONTRASENA\"}"
+curl -i "https://niicolasjara.pythonanywhere.com/api/reservas/RESERVA_ID/" -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
-La respuesta contiene `access` y `refresh`. Usa el valor de `access` en las
-solicitudes protegidas. El access token vence en 30 minutos.
+**Crear una reserva**
 
-**2. Ver reservas del usuario:
+Reemplaza `COMIC_ID` por el ID de un cómic disponible con stock y `RUT_VALIDO`
+por un RUT válido.
+
 ```cmd
-curl -i "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer PEGA_AQUI_EL_ACCESS"
+curl -i -X POST "https://niicolasjara.pythonanywhere.com/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"comic\":COMIC_ID,\"rut_cliente\":\"RUT_VALIDO\",\"cantidad_ejemplares\":1}"
 ```
 
-**3. Renovar el access token con el refresh token**
+**Renovar el access token**
 
 ```cmd
-curl -i -X POST "http://127.0.0.1:8000/api/token/refresh/" -H "Content-Type: application/json" -d "{\"refresh\":\"REFRESH_TOKEN\"}"
+curl -i -X POST "https://niicolasjara.pythonanywhere.com/api/token/refresh/" -H "Content-Type: application/json" -d "{\"refresh\":\"REFRESH_TOKEN\"}"
 ```
 
-El refresh token es válido por 1 día. En los siguientes comandos, reemplaza
-`ACCESS_TOKEN` por el valor de `access` recibido al obtener o renovar el token.
-No escribas los signos `< >`; usa el token real.
-
-| Método y ruta | Acceso | Comportamiento |
-| --- | --- | --- |
-| `GET /api/reservas/` | Cuenta autenticada | Lista solo las reservas de esa cuenta. |
-| `GET /api/reservas/<id>/` | Dueño autenticado | Una reserva ajena o inexistente responde `404`. |
-| `POST /api/reservas/` | Cuenta autenticada | Crea una reserva. El usuario, nombre y correo se toman de la cuenta autenticada. |
-| `PATCH /api/comics/<id>/` | Solo staff | Modifica `precio`, `stock` o `disponible`. |
-
-**4. Listar las reservas de la cuenta del token**
+**Actualizar precio, stock o disponibilidad de un cómic (solo staff)**
 
 ```cmd
-curl -i "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer ACCESS_TOKEN"
-```
-
-**5. Consultar una reserva propia por ID numérico**
-
-Reemplaza `ID` por el `id` numérico de la reserva; no uses el código UUID.
-
-```cmd
-curl -i "http://127.0.0.1:8000/api/reservas/ID/" -H "Authorization: Bearer ACCESS_TOKEN"
-```
-
-**6. Crear una reserva**
-
-Reemplaza `3` por el ID de un cómic disponible y con stock.
-
-```cmd
-curl -i -X POST "http://127.0.0.1:8000/api/reservas/" -H "Authorization: Bearer PEGA EL ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"comic\":3,\"rut_cliente\":\"PEGA AQUÍ EL RUT\",\"cantidad_ejemplares\":1}"
-```
-
-**7. Modificar precio, stock o disponibilidad de un cómic (solo staff)**
-
-Reemplaza `ID` por el identificador real del cómic.
-
-```cmd
-curl -i -X PATCH "http://127.0.0.1:8000/api/comics/ID/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"precio\":18000,\"stock\":5,\"disponible\":true}"
+curl -i -X PATCH "https://niicolasjara.pythonanywhere.com/api/comics/ID/" -H "Authorization: Bearer ACCESS_TOKEN" -H "Content-Type: application/json" -d "{\"precio\":18000,\"stock\":5,\"disponible\":true}"
 ```
 
 Para modificar cómics, el token debe pertenecer a una cuenta staff.
 
-El cuerpo de `POST /api/reservas/` acepta `comic` (ID), `rut_cliente` y
-`cantidad_ejemplares`. Se valida el RUT y la cantidad (de 1 a 3); la reserva
-no puede superar el stock ni usar un cómic no disponible. Los errores de
-validación responden `400`. Las reservas no se pueden modificar ni eliminar
-por la API. El catálogo sigue permitiendo lecturas públicas; las personas sin
-permisos de staff reciben `403` al intentar modificar un cómic.
-
---------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
+Una solicitud privada sin un token válido responde `401`; un usuario sin
+permisos de staff que intente modificar un cómic recibe `403`. Los errores de
+validación de una reserva responden `400`.

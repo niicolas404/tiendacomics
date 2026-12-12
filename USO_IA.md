@@ -25,3 +25,5 @@
 
 
 **Se usa IA Copilot para preparar los archivos estáticos y hosts para producción en el settings.py del proyecto; se configura la ruta static para que STATIC_ROOT apunte a staticfiles/ para separar de la carpeta fuente "static/", y "STATIC_URL" pasa a ser "/static/". DEBUG  y ALLOWED_HOSTS se configuran mediante variables de entorno. En producción tambien exige DJANGO_SECRETS_KEY.
+
+**Se usa IA copilot para construir tablas con enlaces para pruebas de usuario e implementar una guia detallada de todo lo que se necesita para que cada peticion de usuario funcione correctamente. Todo se encuentra documentado en README.MD 
