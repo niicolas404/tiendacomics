@@ -2,7 +2,7 @@
 
 {% block content %}
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <section class="col-md-8 col-lg-6 auth-panel">
             {% if registro_exitoso %}
                 <div class="alert alert-success" role="alert">
                     ¡Usuario creado con éxito!
@@ -14,7 +14,7 @@
                     }, 3000);
                 </script>
             {% else %}
-                <h1 class="mb-4">Crear cuenta</h1>
+                <h1 class="page-heading">Crear cuenta</h1>
                 <form method="post" novalidate>
                     {% csrf_token %}
                     {{ form.as_p }}
@@ -24,6 +24,6 @@
             <a class="btn btn-outline-secondary mt-3" href="{% url 'catalogo_inicio' %}">
                 Volver al catálogo
             </a>
-        </div>
+        </section>
     </div>
 {% endblock %}

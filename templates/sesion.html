@@ -2,8 +2,8 @@
 
 {% block content %}
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <h1 class="mb-4">Iniciar sesión</h1>
+        <section class="col-md-8 col-lg-6 auth-panel">
+            <h1 class="page-heading">Iniciar sesión</h1>
             <form method="post" novalidate>
                 {% csrf_token %}
                 {{ form.as_p }}
@@ -19,6 +19,6 @@
             <a class="btn btn-outline-secondary" href="{% url 'catalogo_inicio' %}">
                 Volver al catálogo
             </a>
-        </div>
+        </section>
     </div>
 {% endblock %}

@@ -1,29 +1,28 @@
 {% extends "catalogo.html" %}
 
 {% block content %}
-    <div class="row justify-content-center align-item-top g-2">
-        <div class="col-4">
-            <img src="{{ comic.portada.url }}" class="img-fluid" alt="{{ comic.titulo }}">
-            <p>
-                <br>
-                Editorial: {{ comic.editorial }}
-                <br>Autor: {{ comic.autor }}
-                <br>Precio: {{ comic.precio_chileno }}
-                <br>Tomo: {{ comic.tomo }}
-                <br>Stock: {{ comic.stock }}
-            </p>
+    <div class="comic-detail-layout">
+        <section class="comic-detail-info" aria-label="Información del cómic">
+            <img src="{{ comic.portada.url }}" class="img-fluid detail-cover" alt="Portada de {{ comic.titulo }}">
+            <dl class="comic-facts">
+                <div><dt>Editorial</dt><dd>{{ comic.editorial }}</dd></div>
+                <div><dt>Autor</dt><dd>{{ comic.autor }}</dd></div>
+                <div><dt>Precio</dt><dd>{{ comic.precio_chileno }}</dd></div>
+                <div><dt>Tomo</dt><dd>{{ comic.tomo }}</dd></div>
+                <div><dt>Stock</dt><dd>{{ comic.stock }}</dd></div>
+            </dl>
             {% if comic.stock == 0 %}
                 <div class="alert alert-danger" role="alert">
                     Agotado. No se pueden hacer reservas de este cómic.
                 </div>
                 <a href="{% url 'catalogo_inicio' %}" class="btn btn-primary">Volver al catálogo</a>
             {% endif %}
-        </div>
-        <div class="col">
-            <h1 class="display-4">{{ comic.titulo }}</h1>
+        </section>
+        <section class="reservation-panel">
+            <h1 class="comic-detail-title">{{ comic.titulo }}</h1>
             {% if authenticated %}
                 {% if comic.stock > 0 or form.errors %}
-                    <form method="POST" novalidate>
+                    <form method="POST" class="reservation-form" novalidate>
                         {% csrf_token %}
                         <div class="mb-3">
                             <label for="cliente_nombre" class="form-label">Nombre:</label>
@@ -58,13 +57,13 @@
                 <div class="alert alert-info" role="alert">
                     Para reservar este cómic, primero debes registrarte o iniciar sesión.
                 </div>
-                <div class="d-flex align-items-center gap-3 mt-4">
+                <div class="detail-guest-actions">
                     <a class="btn btn-primary" href="{% url 'registrar' %}">Registrar</a>
-                    <a class="btn btn-outline-secondary ms-auto" href="{% url 'catalogo_inicio' %}">
+                    <a class="btn btn-outline-secondary" href="{% url 'catalogo_inicio' %}">
                         Volver al catálogo
                     </a>
                 </div>
             {% endif %}
-        </div>
+        </section>
     </div>
 {% endblock %}

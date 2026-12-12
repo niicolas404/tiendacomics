@@ -38,6 +38,36 @@ class ComicSearchTests(SimpleTestCase):
         editorial_all.assert_called_once_with()
 
 
+class CatalogReturnButtonTests(TestCase):
+    def setUp(self):
+        editorial = Editorial.objects.create(nombre='Editorial de prueba')
+        Comic.objects.create(
+            editorial=editorial,
+            titulo='Batman de prueba',
+            autor='Autora de prueba',
+            fecha_publicacion=date(2025, 1, 1),
+            portada='',
+            precio=10000,
+            tomo=1,
+            stock=2,
+            disponible=True,
+        )
+
+    def test_return_to_catalog_button_only_appears_for_filtered_results(self):
+        filtered_response = self.client.get(
+            reverse('catalogo_inicio'),
+            {'q': 'Batman'},
+        )
+        self.assertContains(filtered_response, 'Volver al catálogo')
+        self.assertContains(
+            filtered_response,
+            f'href="{reverse("catalogo_inicio")}" role="button"',
+        )
+
+        catalog_response = self.client.get(reverse('catalogo_inicio'))
+        self.assertNotContains(catalog_response, 'Volver al catálogo')
+
+
 class ComicDetailAvailabilityTests(SimpleTestCase):
     @patch('catalogo.views.get_object_or_404', side_effect=Http404)
     def test_missing_or_unavailable_comic_returns_404(self, comic_lookup):
@@ -160,11 +190,15 @@ class RegistrationTests(TestCase):
         self.assertContains(response, reverse('sesion'))
         self.assertRegex(
             page,
-            rf'<a class="btn btn-outline-primary" href="{reverse("registrar")}">Mis reservas</a>',
+            rf'<a class="btn nav-link-button" href="{reverse("catalogo_inicio")}">Catálogo</a>',
+        )
+        self.assertRegex(
+            page,
+            rf'<div class="account-actions">\s*<a class="btn nav-secondary-button" href="{reverse("registrar")}">Registrarse</a>\s*<a class="btn nav-primary-button" href="{reverse("sesion")}">Iniciar sesión</a>\s*</div>',
         )
         self.assertContains(response, reverse('catalogo_inicio'))
         self.assertIn('class="navbar', page)
-        self.assertIn('>Registrarse</a>', page)
+        self.assertIn('href="/static/style.css"', page)
 
     def test_authenticated_session_is_visible_and_can_be_closed(self):
         user = User.objects.create_user(
@@ -179,7 +213,7 @@ class RegistrationTests(TestCase):
         self.assertContains(response, 'Cerrar sesión')
         self.assertRegex(
             response.content.decode(),
-            rf'<a class="btn btn-outline-primary" href="{reverse("reservas")}">Mis reservas</a>',
+            rf'<a class="btn nav-link-button" href="{reverse("reservas")}">Mis reservas</a>',
         )
 
         response = self.client.post(reverse('cerrar_sesion'))

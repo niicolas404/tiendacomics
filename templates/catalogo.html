@@ -1,3 +1,4 @@
+{% load static %}
 <!doctype html>
 <html lang="es" data-bs-theme="light">
     <head>
@@ -10,40 +11,43 @@
             integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
             crossorigin="anonymous"
         />
+        <link href="{% static 'style.css' %}" rel="stylesheet" />
     </head>
 
-    <body class="container mt-3">
-        <header>
-            <div class="alert alert-info text-center display-3" role="alert">
+    <body class="container app-shell">
+        <header class="site-header">
+            <div class="site-title text-center" role="heading" aria-level="1">
                 Bienvenido a la tienda de cómics
             </div>
-            <nav class="navbar navbar-expand bg-body-tertiary rounded mb-3" aria-label="Navegación de cuenta">
-                <div class="container-fluid justify-content-between">
+            <nav class="navbar site-nav mb-4" aria-label="Navegación de cuenta">
+                <div class="container-fluid">
                     {% if user.is_authenticated %}
-                        <a class="btn btn-outline-primary" href="{% url 'reservas' %}">Mis reservas</a>
+                        <a class="btn nav-link-button" href="{% url 'reservas' %}">Mis reservas</a>
                     {% else %}
-                        <a class="btn btn-outline-primary" href="{% url 'registrar' %}">Mis reservas</a>
+                        <a class="btn nav-link-button" href="{% url 'catalogo_inicio' %}">Catálogo</a>
                     {% endif %}
                     {% block account_action %}
                         {% if user.is_authenticated %}
-                            <div class="d-flex align-items-center gap-2">
-                                <span>Sesión iniciada como {{ user.first_name|default:user.username }}</span>
+                            <div class="account-actions">
+                                <span class="session-label">Sesión iniciada como {{ user.first_name|default:user.username }}</span>
                                 <form method="post" action="{% url 'cerrar_sesion' %}">
                                     {% csrf_token %}
-                                    <button type="submit" class="btn btn-outline-secondary">Cerrar sesión</button>
+                                    <button type="submit" class="btn nav-secondary-button">Cerrar sesión</button>
                                 </form>
                             </div>
                         {% else %}
-                            <a class="btn btn-outline-primary" href="{% url 'registrar' %}">Registrarse</a>
-                            <a class="btn btn-outline-primary ms-2" href="{% url 'sesion' %}">Iniciar sesión</a>
+                            <div class="account-actions">
+                                <a class="btn nav-secondary-button" href="{% url 'registrar' %}">Registrarse</a>
+                                <a class="btn nav-primary-button" href="{% url 'sesion' %}">Iniciar sesión</a>
+                            </div>
                         {% endif %}
                     {% endblock %}
                 </div>
             </nav>
         </header>
-        <main>
+        <main class="site-main">
             {% block content %}
-                <form method="get" action="{% url 'catalogo_inicio' %}" class="row g-2 align-items-end mb-4">
+                <form method="get" action="{% url 'catalogo_inicio' %}" class="catalog-filters row g-2 align-items-end mb-4">
                     <div class="col-md">
                         <label for="comic-search" class="form-label">Buscar por título</label>
                         <input
@@ -72,18 +76,18 @@
                 </form>
 
                 {% if comics %}
-                    <div class="row justify-content-center align-items-top g-2 row-cols-4">
+                    <div class="comic-grid">
                         {% for c in comics %}
-                            <div class="col">
-                                <div class="card bg-dark text-white h-100">
+                            <div class="comic-col">
+                                <div class="card comic-card h-100">
                                     {% if c.portada %}
-                                        <img class="card-img-top" src="{{ c.portada.url }}" alt="{{ c.titulo }}">
+                                        <img class="card-img-top comic-cover" src="{{ c.portada.url }}" alt="Portada de {{ c.titulo }}">
                                     {% endif %}
 
                                     <div class="card-body d-flex flex-column">
                                         <h4 class="card-title">{{ c.titulo }}</h4>
-                                        <p class="card-text">Editorial: {{ c.editorial }}</p>
-                                        <p class="card-text">precio: {{ c.precio_chileno }}</p>
+                                        <p class="card-text comic-publisher">Editorial: {{ c.editorial }}</p>
+                                        <p class="card-text">Precio: {{ c.precio_chileno }}</p>
                                         <p class="card-text">Stock: {{ c.stock }}</p>
 
                                         {% if c.stock > 0 %}
@@ -97,6 +101,11 @@
                             </div>
                         {% endfor %}
                     </div>
+                    {% if search_query or selected_editorial %}
+                        <a class="btn btn-danger mt-3" href="{% url 'catalogo_inicio' %}" role="button">
+                            Volver al catálogo
+                        </a>
+                    {% endif %}
                 {% else %}
                     <div class="alert alert-warning" role="alert">
                         No se encontraron cómics con los criterios seleccionados.
@@ -105,8 +114,8 @@
                 {% endif %}
             {% endblock %}
         </main>
-        <footer>
-            <div class="alert alert-dark my-3 text-center" role="alert">
+        <footer class="site-footer">
+            <div class="my-4 text-center" role="contentinfo">
                 &copy; 2026 Tienda de Cómics. Todos los derechos reservados.
             </div>
         </footer>
