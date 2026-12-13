@@ -50,15 +50,15 @@ Abre <http://127.0.0.1:8000/>. En el entorno local, Django usa SQLite en
 
 ## Usuarios de prueba
 
-Estas cuentas corresponden a los datos de prueba del ejercicio. No reutilices
-estas contraseñas en otros servicios.
+Estas cuentas corresponden a los datos de prueba del ejercicio. Las
+credenciales se proporcionarán por separado durante la prueba.
 
-| Usuario | Contraseña de prueba | Grupo | Staff | Superusuario |
-| --- | --- | --- | --- | --- |
-| `admin` | `Inacap.2026` | Ninguno | Sí | Sí |
-| `tienda` | `Inacap.2026` | Tienda | Sí | No |
-| `cliente1` | `Inacap.2026` | Ninguno | No | No |
-| `cliente2` | `Inacap.2026` | Ninguno | No | No |
+| Usuario | Grupo | Staff | Superusuario |
+| --- | --- | --- | --- |
+| `admin` | Ninguno | Sí | Sí |
+| `tienda` | Tienda | Sí | No |
+| `cliente1` | Ninguno | No | No |
+| `cliente2` | Ninguno | No | No |
 
 `cliente1` y `cliente2` tienen al menos dos reservas cada uno en los datos de
 prueba. Las reservas se muestran únicamente a su usuario propietario.
