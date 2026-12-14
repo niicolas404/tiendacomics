@@ -24,7 +24,7 @@
 **Se usa IA Copilot para crear services.py en la app "catalogo" para centralizar la creación de reservas, comprobar disponibilidad y stock, registrar la reserva vinculada al usuario y descontar ejemplares dentro de una trasaccion. Así, tanto reserva desde el sitio (views.py) como la reserva por API (serializers.py) usan la misma función sin duplicar la logica. También la IA ayudó a la creación de la api privada, intregrando reservas a api.py y en el views.py para que las rutas privadas exijan token en la cabecera authorization.
 
 
-**Se usa IA Copilot para preparar los archivos estáticos y hosts para producción en el settings.py del proyecto; se configura la ruta static para que STATIC_ROOT apunte a staticfiles/ para separar de la carpeta fuente "static/", y "STATIC_URL" pasa a ser "/static/". DEBUG  y ALLOWED_HOSTS se configuran mediante variables de entorno. En producción tambien exige DJANGO_SECRETS_KEY.
+**Se usa IA Copilot para preparar los archivos estáticos y hosts para producción en el settings.py del proyecto; se configura la ruta static para que STATIC_ROOT apunte a staticfiles/ para separar de la carpeta fuente "static/", y "STATIC_URL" pasa a ser "/static/". DEBUG  y ALLOWED_HOSTS se configuran mediante variables de entorno. En producción tambien exige DJANGO_SECRET_KEY.
 
 **Se usa IA copilot para construir tablas con enlaces para pruebas de usuario e implementar una guia detallada de todo lo que se necesita para que cada peticion de usuario funcione correctamente. Todo se encuentra documentado en README.MD
 
